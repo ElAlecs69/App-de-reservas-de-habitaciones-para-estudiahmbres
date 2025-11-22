@@ -1,0 +1,3884 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Reservaciones - App Estudiantes (Prototipo)</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f8fa;
+    --card:#ffffff;
+    --primary:#1565c0;
+    --accent:#ffb300;
+    --muted:#666;
+    --success:#2e7d32;
+    --danger:#c62828;
+    --glass: rgba(255,255,255,0.6);
+    font-family: "Roboto", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#eaf1fb 0%,var(--bg) 100%);color:#111;min-height:100vh}
+  header{background:var(--primary);color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  header h1{margin:0;font-size:18px;font-weight:500}
+  header .controls{display:flex;gap:8px;align-items:center}
+  .container{max-width:1100px;margin:24px auto;padding:0 16px}
+  .grid{display:grid;gap:16px}
+  /* Layout */
+  .layout{display:grid;grid-template-columns:260px 1fr;gap:16px}
+  nav{background:var(--card);border-radius:10px;padding:12px;box-shadow:0 6px 18px rgba(16,24,40,0.06)}
+  nav .role-switch{display:flex;gap:8px;margin-bottom:12px}
+  nav ul{list-style:none;padding:0;margin:0}
+  nav li{padding:8px;border-radius:6px;color:var(--muted);cursor:pointer}
+  nav li.active{background:linear-gradient(90deg,rgba(21,101,192,0.08),transparent);color:var(--primary);font-weight:500}
+  main{min-height:60vh}
+  .card{background:var(--card);padding:16px;border-radius:10px;box-shadow:0 6px 18px rgba(16,24,40,0.06)}
+  /* Dashboard */
+  .dash-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+  .stats{display:flex;gap:12px;align-items:center}
+  .stat{background:linear-gradient(180deg,#fff,var(--glass));padding:10px;border-radius:8px;min-width:120px;text-align:center}
+  .rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .room{border:1px solid #e6eef9;padding:12px;border-radius:8px;display:flex;flex-direction:column;gap:8px}
+  .room h4{margin:0}
+  .room .meta{font-size:13px;color:var(--muted)}
+  .btn{background:var(--primary);color:#fff;padding:8px 12px;border-radius:8px;border:0;cursor:pointer}
+  .btn.ghost{background:transparent;color:var(--primary);border:1px solid rgba(21,101,192,0.12)}
+  .btn.warn{background:var(--accent);color:#000}
+  .small{font-size:13px;padding:6px 8px}
+  /* Calendar (simple) */
+  .calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .cal-day{background:#fff;border-radius:6px;padding:8px;min-height:72px;border:1px solid #eef5ff}
+  .cal-day .date{font-size:12px;color:var(--muted)}
+  .cal-day .events{margin-top:8px;font-size:12px}
+  /* Forms */
+  form{display:grid;gap:8px}
+  label{font-size:13px;color:var(--muted)}
+  input[type="text"], input[type="email"], input[type="number"], select, textarea{
+    padding:10px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;font-size:14px
+  }
+  .row{display:flex;gap:8px}
+  footer{padding:24px;text-align:center;color:var(--muted)}
+  /* Responsive */
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr; padding-bottom:24px}
+    nav{order:2}
+  }
+  /* Tiny helpers */
+  .muted{color:var(--muted)}
+  .success{color:var(--success)}
+  .danger{color:var(--danger)}
+  .hidden{display:none !important}
+  .notice{padding:8px;border-radius:8px;background:#fff8e1;border:1px solid rgba(255,179,0,0.12)}
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+  <h1>App Reservas · Estudiantes</h1>
+  <div class="controls">
+    <div id="userLabel" class="muted">Visitante</div>
+    <button class="btn" id="openLoginBtn">Iniciar sesión</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="layout">
+
+    <!-- caja de la izquierda -->
+
+    <nav class="card" aria-label="Navegación">
+
+      <ul id="menu">
+        <li data-view="dashboard" class="active" tabindex="0">Dashboard</li>
+        <li data-view="reservar" tabindex="0">Reservar habitación</li>
+        <li data-view="pagos" tabindex="0">Pagos</li>
+        <li data-view="owner" tabindex="0">Propietario</li>
+        <li data-view="limpieza" tabindex="0">Solicitar limpieza</li>
+        <li data-view="admin" tabindex="0">Panel administrativo</li>
+        <li data-view="clean" tabindex="0">Limpieza</li>
+      </ul>
+
+      <hr style="margin:12px 0;border:none;border-top:1px solid #eef5ff">
+
+      <div>
+        <strong>Contacto</strong>
+        <p class="muted" style="font-size:13px;margin:6px 0">habitaciones@gmail.mx</p>
+      </div>
+    </nav>
+
+    <main>
+      
+      <!-- Dashboard -->
+      <section id="dashboard" class="card">
+        <div class="dash-head">
+          <div>
+            <h2 style="margin:0;font-size:16px">Bienvenido <span id="dashName">invitado</span></h2>
+            <div class="muted" id="dashRole">Vista pública</div>
+          </div>
+          <div class="stats">
+            <div class="stat">
+              <div class="muted">Ocupación</div>
+              <div id="statOccup" style="font-weight:600">--%</div>
+            </div>
+            <div class="stat">
+              <div class="muted">Reservas</div>
+              <div id="statRes" style="font-weight:600">--</div>
+            </div>
+            <div class="stat">
+              <div class="muted">Pendientes Limpieza</div>
+              <div id="statClean" style="font-weight:600">--</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="dashCharts" style="margin-top:12px">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <strong>Panel interactivo</strong>
+          </div>
+          <div id="dashTabs" style="display:flex;gap:8px;margin:8px 0">
+            <button class="btn small" data-slide="0">Reservas por día</button>
+            <button class="btn small ghost" data-slide="1">Limpieza: activas vs atendidas</button>
+            <button class="btn small ghost" data-slide="2">Habitaciones nuevas por día</button>
+            <button class="btn small ghost" data-slide="3">Estudiantes: login vs reservar</button>
+          </div>
+          <div id="dashPane" style="position:relative;min-height:200px">
+            <div data-chart="0" style="display:block"><canvas id="chartReservations" height="180"></canvas></div>
+            <div data-chart="1" style="display:none"><canvas id="chartCleaning" height="180"></canvas></div>
+            <div data-chart="2" style="display:none"><canvas id="chartRooms" height="180"></canvas></div>
+            <div data-chart="3" style="display:none"><canvas id="chartStudents" height="180"></canvas></div>
+          </div>
+        </div>
+
+        <div id="noticeContainer"></div>
+      </section>
+      
+      <!-- Reservar -->
+      <!-- Reservar (vista tipo feed / scroll con filtros) -->
+<section id="reservar" class="card hidden" aria-hidden="true">
+  <h3>Buscar y reservar habitaciones</h3>
+
+  <!-- Buscador y filtros -->
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin:12px 0;align-items:center">
+    <input id="roomSearch" type="search" placeholder="Buscar por id, servicios o ubicación..." style="flex:1;padding:10px;border-radius:8px;border:1px solid #e2e8f0" />
+    <select id="filterBeds" style="width:110px;padding:10px;border-radius:8px;border:1px solid #e2e8f0">
+      <option value="any">Camas</option>
+      <option value="1">1 cama</option>
+      <option value="2">2 camas</option>
+      <option value="3">3+ camas</option>
+    </select>
+    <select id="filterStatus" style="width:140px;padding:10px;border-radius:8px;border:1px solid #e2e8f0">
+      <option value="any">Todos los estados</option>
+      <option value="available">Disponible</option>
+      <option value="occupied">Ocupada</option>
+    </select>
+    <select id="sortRooms" style="width:160px;padding:10px;border-radius:8px;border:1px solid #e2e8f0">
+      <option value="relevance">Orden: Relevancia</option>
+      <option value="price_asc">Precio: bajo → alto</option>
+      <option value="price_desc">Precio: alto → bajo</option>
+    </select>
+    <button id="clearFilters" class="btn ghost small">Limpiar</button>
+  </div>
+
+  <!-- Feed / lista tipo scroll -->
+  <div id="browseRooms" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin-top:8px"></div>
+
+  <hr style="margin:16px 0">
+
+  <!-- Formulario (existente) - se mantiene para confirmar reserva -->
+  <div class="card" id="reserveCard" style="margin-top:8px">
+    <h4>Formulario de reserva</h4>
+    <form id="reserveForm" aria-label="Formulario de reserva">
+      <label for="roomSelect">Selecciona habitación</label>
+      <select id="roomSelect" required></select>
+
+      <div class="row">
+        <div style="flex:1">
+          <label for="startDate">Fecha inicio</label>
+          <input id="startDate" type="date" required />
+        </div>
+        <div style="flex:1">
+          <label for="endDate">Fecha fin</label>
+          <input id="endDate" type="date" required />
+        </div>
+      </div>
+
+      <label for="notes">Notas (opcional)</label>
+      <textarea id="notes" rows="3" placeholder="P. ej. llegada tardía"></textarea>
+
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+        <button class="btn" type="submit">Confirmar reserva</button>
+        <button class="btn ghost" type="button" id="toPaymentsBtn">Ir a pagos</button>
+      </div>
+      <div id="reserveMsg" class="muted" style="margin-top:8px"></div>
+    </form>
+  </div>
+</section>
+
+    <!-- Staff (Equipo de limpieza) -->
+    <section id="clean" class="card hidden" aria-hidden="true">
+      <h3>Panel Limpieza (Staff)</h3>
+      <p class="muted">Solicitudes de limpieza enviadas por estudiantes. Marca las solicitudes como atendidas o archiva.</p>
+      <div id="staffRequestsList" style="margin-top:8px"></div>
+      <div style="margin-top:12px" id="staffControls"></div>
+    </section>
+
+<style>
+/* Estilos para la vista de reserva - feed */
+.card-room {
+  background: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #e9f0fb;
+  display:flex;
+  flex-direction:column;
+  min-height:220px;
+}
+.room-thumb {
+  height:160px;
+  background-size:cover;
+  background-position:center;
+  display:flex;
+  align-items:flex-end;
+  padding:8px;
+  color:#fff;
+  font-weight:600;
+  text-shadow:0 2px 6px rgba(0,0,0,0.35);
+}
+.room-body { padding:12px; display:flex; flex-direction:column; gap:8px; flex:1 }
+.room-meta { font-size:13px; color:var(--muted) }
+.room-actions { display:flex; gap:8px; align-items:center; justify-content:space-between }
+.filter-pill { font-size:12px; padding:6px 8px; border-radius:999px; background:#f1f6ff; color:var(--primary); }
+</style>
+
+      <!-- Pagos -->
+      <section id="pagos" class="card hidden" aria-hidden="true">
+        <h3>Pagos</h3>
+        <form id="paymentForm">
+          <label for="payAmount">Monto (MXN)</label>
+          <input id="payAmount" type="number" min="1" step="1" value="3500" required />
+          <label for="payMethod">Método</label>
+          <select id="payMethod">
+            <option>Tarjeta</option>
+            <option>PayPal</option>
+            <option>Transferencia</option>
+          </select>
+          <div style="display:flex;gap:8px">
+            <button class="btn" type="submit">Pagar ahora</button>
+            <button class="btn ghost" id="cancelPayment" type="button">Cancelar</button>
+          </div>
+          <div id="paymentMsg" class="muted" style="margin-top:8px"></div>
+        </form>
+      </section>
+
+      <!-- Mis Reservas -->
+      <section id="misReservas" class="card hidden" aria-hidden="true">
+        <h3>Mis reservas</h3>
+        <div id="myResList"></div>
+      </section>
+
+      <!-- Limpieza -->
+      <section id="limpieza" class="card hidden" aria-hidden="true">
+        <h3>Solicitar limpieza</h3>
+        <form id="cleanForm">
+          <label for="roomForClean">Habitación</label>
+          <select id="roomForClean" required></select>
+          
+          <label>Hora deseada</label>
+            <select id="cleaningTime">
+              <option value="07:00">07:00</option>
+              <option value="09:00">09:00</option>
+              <option value="11:00">11:00</option>
+              <option value="13:00">13:00</option>
+              <option value="15:00">15:00</option>
+              <option value="17:00">17:00</option>
+              <option value="19:00">19:00</option>
+            </select>
+
+            <label>Frecuencia</label>
+            <select id="cleaningCycle">
+              <option value="daily">Diario</option>
+              <option value="2days">Cada 3 días</option>
+              <option value="weekly">Semanal</option>
+            </select>
+
+          <div style="display:flex;gap:8px">
+            <button class="btn" type="submit">Enviar</button>
+            
+          </div>
+          <div id="cleanMsg" class="muted" style="margin-top:8px"></div>
+        </form>
+        <hr style="margin:12px 0">
+        
+      </section>
+
+      <!-- Admin -->
+      <section id="admin" class="card hidden" aria-hidden="true">
+        <h3>Panel Administrativo</h3>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+          <div style="flex:1;min-width:220px" class="card">
+            <strong>Control de habitaciones</strong>
+            <div id="adminRooms" style="margin-top:8px"></div>
+          </div>
+          <div style="width:320px" class="card">
+            <strong>Solicitudes de limpieza</strong>
+            <div id="adminRequests"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <strong>Exportar datos (demo)</strong>
+          <p class="muted">Puedes descargar un JSON con el estado actual simulado.</p>
+          <button class="btn" id="exportData">Descargar JSON</button>
+        </div>
+      </section>
+
+      <!-- Owner (Propietario) -->
+<section id="owner" class="card hidden" aria-hidden="true">
+  <h3>Panel Propietario</h3>
+  <p class="muted">Herramientas básicas para propietarios: ver, crear y editar habitaciones.</p>
+
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+
+    <!-- LISTADO DE HABITACIONES -->
+    <div style="flex:1;min-width:320px" class="card">
+      <strong>Listado de habitaciones</strong>
+      <div style="margin-top:8px">
+        <button class="btn" id="ownerAddBtnStatic">Crear nueva habitación</button>
+      </div>
+
+      <!-- FORMULARIO NUEVA HABITACIÓN -->
+      <div id="ownerNewRoomContainer" style="display:none; margin-top:12px; padding:12px; border:1px solid #dde; border-radius:6px;">
+        <h4>Nueva habitación</h4>
+
+        <label>ID de habitación</label>
+        <select id="newRoomId">
+          <option value="A101">A101</option>
+          <option value="A102">A102</option>
+          <option value="A201">A201</option>
+          <option value="A202">A202</option>
+          <option value="B101">B101</option>
+          <option value="B201">B201</option>
+        </select>
+
+        <label style="margin-top:6px;">Camas</label>
+        <select id="newRoomBeds">
+          <option value="1">1 cama</option>
+          <option value="2">2 camas</option>
+          <option value="3">3 camas</option>
+        </select>
+
+        <label style="margin-top:6px;">Precio (MXN)</label>
+        <select id="newRoomPrice">
+          <option value="2500">2,500</option>
+          <option value="3000">3,000</option>
+          <option value="3500">3,500</option>
+          <option value="4000">4,000</option>
+        </select>
+
+        <label style="margin-top:6px;">Servicios</label>
+        <div>
+          <label><input type="checkbox" class="newService" value="WiFi"> WiFi</label><br>
+          <label><input type="checkbox" class="newService" value="Cocina"> Cocina</label><br>
+          <label><input type="checkbox" class="newService" value="Baño privado"> Baño privado</label><br>
+          <label><input type="checkbox" class="newService" value="Lavandería"> Lavandería</label>
+        </div>
+
+        <label style="margin-top:6px;">Ubicación</label>
+        <select id="newRoomLocation">
+          <option value="Edificio A">Edificio A</option>
+          <option value="Edificio B">Edificio B</option>
+          <option value="Residencias 1">Residencias 1</option>
+          <option value="Residencias 2">Residencias 2</option>
+        </select>
+
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button id="createRoomBtn" class="btn">Crear</button>
+          <button id="cancelCreateRoomBtn" class="btn ghost">Cancelar</button>
+        </div>
+      </div>
+
+      <div id="ownerRoomsList" style="margin-top:8px"></div>
+    </div>
+
+    <!-- EDITOR DE HABITACIÓN -->
+    <div style="width:420px" class="card">
+      <strong>Editar habitación</strong>
+      <div id="ownerRoomEditor" style="margin-top:8px">
+        <div class="muted">Selecciona una habitación para editar sus detalles.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="card" id="ownerAnalytics" style="margin-top:12px">
+    <strong>Analíticas</strong>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+      <input id="ownerStart" type="date" />
+      <input id="ownerEnd" type="date" />
+      <button id="ownerRefresh" class="btn small">Actualizar</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin-top:8px">
+      <div class="card"><div style="font-weight:600;margin-bottom:6px">Habitaciones rentadas por día</div><canvas id="ownerChartRented" height="160"></canvas></div>
+      <div class="card"><div style="font-weight:600;margin-bottom:6px">Ingresos por día</div><canvas id="ownerChartRevenue" height="160"></canvas></div>
+      <div class="card"><div style="font-weight:600;margin-bottom:6px">Habitaciones asignadas a limpieza</div><canvas id="ownerChartAssigned" height="160"></canvas></div>
+      <div class="card"><div style="font-weight:600;margin-bottom:6px">Ocupadas vs disponibles (diario)</div><canvas id="ownerChartOcc" height="160"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card" id="ownerReports" style="margin-top:12px">
+    <strong>Reportes de observaciones</strong>
+    <div id="ownerReportsList" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card" id="ownerAssign" style="margin-top:12px">
+    <strong>Asignar habitaciones a limpieza</strong>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+      <button id="ownerAssignBtn" class="btn small" data-staff="" data-room="">Asignar</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:10px">
+      <div>
+        <div class="muted" style="margin-bottom:6px">Selecciona personal</div>
+        <div id="ownerAssignStaffList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px"></div>
+      </div>
+      <div>
+        <div class="muted" style="margin-bottom:6px">Selecciona habitación</div>
+        <div id="ownerAssignRoomsList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px"></div>
+      </div>
+    </div>
+    <div id="ownerAssignList" style="margin-top:12px"></div>
+  </div>
+</section>
+
+
+    </main>
+  </div>
+</div>
+
+<footer>
+  <small class="muted">App Reservas</small>
+</footer>
+
+<style>
+
+.hidden {
+  display: none !important;
+}
+
+#loginModal {
+  display: flex; /* solo si no tiene .hidden */
+}
+
+</style>
+
+<!-- Ventana de login -->
+<div id="loginModal" class="hidden" role="dialog" aria-modal="true" style="position:fixed;inset:0;background:rgba(10,20,40,0.35);display:flex;align-items:center;justify-content:center;padding:16px;z-index:1200">
+  <div class="card" style="width:420px;max-width:95%">
+    <h3 style="margin-top:0">Iniciar sesión</h3>
+    <form id="loginForm">
+      <label for="loginEmail">Correo / Usuario</label>
+      <input id="loginEmail" type="text" required placeholder="correo@ejemplo.com o root" />
+      <label for="loginName">Nombre visible</label>
+      <input id="loginName" type="text" required placeholder="Tu nombre" />
+      <label for="loginRole">Acceder como</label>
+      <select id="loginRole">
+        <option value="student">Estudiante</option>
+        <option value="owner">Propietario</option>
+        <option value="clean">Limpieza</option>
+      </select>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn" type="submit">Entrar</button>
+        <button class="btn ghost" type="button" id="closeLogin">Cerrar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  // Unificar estado global: usar window.state como única fuente de verdad
+  window.state = window.state || {
+    loggedIn: false,
+    userName: "Visitante",
+    userProgress: "inicio", // inicio → reservado → pagado
+    reservas: [],
+    pagos: [],
+    limpiezas: [],
+    analytics: { logins: [] }
+  };
+  // Crear alias local para compatibilidad con el código existente que usa `state`
+  var state = window.state;
+
+  // Ensure legacy arrays/fields map to the normalized fields used across the file.
+  // This prevents TypeErrors when older blocks run before the fuller initialization later in the file.
+  state.reservations = state.reservations || state.reservas || [];
+  state.reservas = state.reservas || state.reservations;
+  state.cleaning = state.cleaning || state.limpiezas || [];
+  state.limpiezas = state.limpiezas || state.cleaning;
+  state.cleaningHistory = state.cleaningHistory || [];
+  state.analytics = state.analytics || { logins: [] };
+  state.userFlags = state.userFlags || {};
+  state.sessionFlags = state.sessionFlags || {};
+
+  // Early no-op debug helper to avoid ReferenceError if code calls logReservation before the full
+  // implementation is declared later in the file. It logs minimal info safely.
+  if (typeof window.logReservation !== 'function') {
+    window.logReservation = function (res) {
+      try {
+        if (console && console.info) console.info && console.info('Reserva creada (early-stub):', res && res.id ? { id: res.id, room: res.room } : res);
+      } catch (e) { /* ignore */ }
+    };
+  }
+
+  // Helper: admin key checker and gmail validator
+  function isAdminKey(email, name){
+    try { return String(email || '').toLowerCase().includes('root') && String(name || '').toLowerCase() === 'admin'; } catch(e){ return false; }
+  }
+  function isGmailAddress(email){ try { return String(email || '').toLowerCase().endsWith('@gmail.com'); } catch(e){ return false; } }
+
+  function isCleaningStaffEmail(email){
+  try { 
+    return String(email || '').toLowerCase().endsWith('@limpieza.com'); 
+  } catch(e){ 
+    return false; 
+  }
+}
+
+  // --- Reservation helpers (defined early so other scripts can call them) ---
+  if (typeof window.reservationsOverlap !== 'function') {
+    window.reservationsOverlap = function(aStart, aEnd, bStart, bEnd){
+      try{
+        const as = new Date(aStart);
+        const ae = new Date(aEnd);
+        const bs = new Date(bStart);
+        const be = new Date(bEnd);
+        if (isNaN(as) || isNaN(ae) || isNaN(bs) || isNaN(be)) return false;
+        return !(ae < bs || as > be);
+      } catch(e){ return false; }
+    };
+  }
+
+  if (typeof window.reservationExistsExact !== 'function') {
+    window.reservationExistsExact = function(candidate){
+      try{
+        const list = (window.state && window.state.reservations) ? window.state.reservations : (state && state.reservations) ? state.reservations : [];
+        return list.some(function(r){
+          if (!r || !r.room) return false;
+          if (r.room !== candidate.room) return false;
+          if (r.start !== candidate.start || r.end !== candidate.end) return false;
+          if (r.status === 'cancelled' || r.status === 'rejected') return false;
+          var sameUser = candidate.user && r.user && candidate.user === r.user;
+          var sameGuest = candidate.guestSessionId && r.guestSessionId && candidate.guestSessionId === r.guestSessionId;
+          return sameUser || sameGuest;
+        });
+      } catch(e){ return false; }
+    };
+  }
+
+  if (typeof window.reservationOverlapsForRoom !== 'function') {
+    window.reservationOverlapsForRoom = function(candidate){
+      try{
+        const list = (window.state && window.state.reservations) ? window.state.reservations : (state && state.reservations) ? state.reservations : [];
+        return list.some(function(r){
+          if (!r || r.room !== candidate.room) return false;
+          if (r.status === 'cancelled' || r.status === 'rejected') return false;
+          if (!r.start || !r.end) return false;
+          return window.reservationsOverlap(candidate.start, candidate.end, r.start, r.end);
+        });
+      } catch(e){ return false; }
+    };
+  }
+
+  const sections = ["dashboard", "reservar", "pagos", "accesos", "limpieza", "owner", "clean", "admin"];
+
+  function renderMenu() {
+    const menu = document.getElementById("menu");
+    if (!menu) return;
+    menu.innerHTML = "";
+    // Preferir la fuente de verdad global (window.state) si existe. Hay código legacy
+    // que mantiene un `state` distinto, por eso buscamos window.state primero.
+    const s = (typeof window !== 'undefined' && window.state) ? window.state : (typeof state !== 'undefined' ? state : {});
+    // Show Dashboard only for admin users
+    const options = [];
+    if (s.role === 'admin') options.push({ id: "dashboard", name: "Dashboard" });
+    options.push({ id: "reservar", name: "Reservar habitación" });
+    // Only show student-specific sections (Pagos / Limpieza) when the active
+    // role is a student or a guest. This prevents owners / cleaning staff from
+    // seeing student-only menu entries when they switch sessions.
+    const activeRole = s.role || 'guest';
+    const roleAllowsStudentSections = (activeRole === 'student' || activeRole === 'guest');
+    const userName = (s && s.user && s.user.name) ? s.user.name : null;
+    const resList = Array.isArray(s.reservations) ? s.reservations : (typeof state !== 'undefined' ? (state.reservations || []) : []);
+    const hasPaid = !!userName && resList.some(function(r){ return r && r.user === userName && r.status === 'paid'; });
+    if (roleAllowsStudentSections && hasPaid) {
+      options.push({ id: "misReservas", name: "Mis reservas" });
+    }
+    if (roleAllowsStudentSections && (s.userProgress === "reservado" || s.userProgress === "pagado")) {
+      options.push({ id: "pagos", name: "Pagos" });
+    }
+    if (roleAllowsStudentSections && s.userProgress === "pagado") {
+      options.push({ id: "limpieza", name: "Solicitar limpieza" });
+    }
+    // Owner panel visible to owners and admins
+    if (s.role === 'owner' || s.role === 'admin') {
+      options.push({ id: "owner", name: "Propietario" });
+    }
+    // Cleaning staff panel visible to cleaning role and admins
+    if (s.role === 'clean' || s.role === 'admin') {
+      options.push({ id: "clean", name: "Limpieza (staff)" });
+    }
+
+    options.forEach(opt => {
+      const li = document.createElement("li");
+      li.textContent = opt.name;
+      li.dataset.view = opt.id;
+      li.onclick = () => {
+        switchView(opt.id);
+        try {
+          if (opt.id === 'reservar') applyFiltersAndRender();
+          else if (opt.id === 'misReservas') renderMyReservations();
+          else if (opt.id === 'pagos') renderPaymentsForUser();
+          else if (opt.id === 'limpieza') renderCleaningForUser();
+          else if (opt.id === 'admin') renderAdminPanels();
+          else if (opt.id === 'owner') renderOwnerPanel();
+          else if (opt.id === 'clean') renderStaffPanel();
+        } catch(e) { /* ignore missing handlers */ }
+      };
+      menu.appendChild(li);
+    });
+  }
+
+function renderStaffPanel() {
+  console.log("Renderizando staff panel...", state.cleaning);
+
+  let staffSection = document.getElementById('clean');
+  if (!staffSection) return;
+
+  // ❌ SI NO ES STAFF, OCULTAR Y SALIR
+  if (!(state.role === 'clean' || state.role === 'admin')) {
+    staffSection.classList.add('hidden');
+    staffSection.setAttribute('aria-hidden', 'true');
+    console.log("Usuario no autorizado, ocultando panel staff");
+    return;
+  }
+
+  // ✔ SI ES STAFF, MOSTRAR PANEL
+  staffSection.classList.remove('hidden');
+  staffSection.setAttribute('aria-hidden', 'false');
+
+  // Seed profile if missing
+  try {
+    const email = state.user?.email || '';
+    if (email) {
+      state.cleanStaffProfiles = state.cleanStaffProfiles || [];
+      const idxSeed = state.cleanStaffProfiles.findIndex(p => p && p.id === email);
+      if (idxSeed < 0) {
+        state.cleanStaffProfiles.push({ id: email, name: state.user?.name || email, img: null, createdAt: new Date().toISOString() });
+        saveAll();
+      }
+    }
+  } catch(e){}
+  const fmtCycle = (typeof formatCycle === 'function') ? formatCycle : function(c){
+    try { return ({ daily:'Diario', '2days':'Cada 2 días', weekly:'Semanal' }[c]) || c || '-'; } catch(e){ return c || '-'; }
+  };
+
+  // Crear estructura base
+  staffSection.innerHTML = `
+    <h3 style="margin-bottom:10px;">Panel de Limpieza (Staff)</h3>
+    <div id="staffProfileWrap" style="margin-bottom:12px">
+      <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">
+        <div style="display:flex;gap:8px;align-items:center">
+          <div style="width:48px;height:48px;border-radius:50%;overflow:hidden;background:#f2f4f7">${(function(){ try{ const p=(state.cleanStaffProfiles||[]).find(x=>x&&x.id===(state.user?.email||'')); return p&&p.img?`<img src="${p.img}" style="width:100%;height:100%;object-fit:cover">`:''; }catch(e){ return ''; } })()}</div>
+          <div><div style="font-weight:600">${state.user?.name||'Staff'}</div><div class="muted" style="font-size:12px">${state.user?.email||''}</div></div>
+        </div>
+        <button class="btn small" id="staffEditProfileBtn">Editar perfil</button>
+      </div>
+      <div id="staffProfileModal" class="hidden" role="dialog" aria-modal="true" style="position:fixed;inset:0;background:rgba(10,20,40,0.35);display:flex;align-items:center;justify-content:center;padding:16px;z-index:2000">
+        <div class="card" style="width:420px;max-width:95%">
+          <h3 style="margin-top:0">Editar perfil</h3>
+          <div class="row" style="gap:8px">
+            <input type="text" id="staffEditName" placeholder="Nombre visible" style="flex:2;padding:8px;border:1px solid #e2e8f0;border-radius:6px" />
+            <input type="file" id="staffEditImg" accept="image/*" style="flex:1" />
+          </div>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button class="btn" id="staffSaveProfile">Guardar</button>
+            <button class="btn ghost" id="staffCancelProfile">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="staffAssignedWrap" style="margin-bottom:12px">
+      <strong>Habitaciones asignadas</strong>
+      <div id="staffAssignedRooms" style="margin-top:8px; border:1px solid #ccc; padding:10px; border-radius:8px; background:#fff"></div>
+    </div>
+    <div id="staffRequestsList" style="border:1px solid #ccc;padding:10px;border-radius:8px;background:#fafafa"></div>
+    <div style="margin-top:12px" id="staffHistoryWrap">
+      <strong>Historial</strong>
+      <div id="staffHistoryList" style="margin-top:8px; border:1px solid #ccc; padding:10px; border-radius:8px; background:#fff"></div>
+    </div>
+  `;
+
+      // Delegación de eventos para Editar perfil (evita problemas al re-renderizar)
+  if (!staffSection.dataset.profileWired) {
+    staffSection.dataset.profileWired = '1';
+
+    staffSection.addEventListener('click', function (ev) {
+      const email = state.user?.email || '';
+      const target = ev.target;
+
+      // Botón "Editar perfil"
+      if (target && target.closest && target.closest('#staffEditProfileBtn')) {
+        const modal = document.getElementById('staffProfileModal');
+        const nameInp = document.getElementById('staffEditName');
+        if (!modal) return;
+
+        state.cleanStaffProfiles = state.cleanStaffProfiles || [];
+        const idx0 = state.cleanStaffProfiles.findIndex(p => p && p.id === email);
+        if (idx0 < 0) {
+          state.cleanStaffProfiles.push({
+            id: email,
+            name: state.user?.name || email,
+            img: null,
+            createdAt: new Date().toISOString()
+          });
+          try { saveAll(); } catch (e) {}
+        }
+
+        const existing = (state.cleanStaffProfiles || []).find(p => p && p.id === email) || null;
+        if (nameInp) {
+          nameInp.value = (existing && existing.name) || state.user?.name || '';
+        }
+
+        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
+        return;
+      }
+
+      // Botón "Guardar" en el modal
+      if (target && target.closest && target.closest('#staffSaveProfile')) {
+        const modal = document.getElementById('staffProfileModal');
+        const nameInp = document.getElementById('staffEditName');
+        const imgInp = document.getElementById('staffEditImg');
+        if (!modal) return;
+
+        const nm = nameInp ? nameInp.value.trim() : '';
+        state.cleanStaffProfiles = state.cleanStaffProfiles || [];
+        const idx = state.cleanStaffProfiles.findIndex(p => p && p.id === email);
+
+        function finalize(imgData) {
+          if (idx >= 0) {
+            const cur = state.cleanStaffProfiles[idx];
+            state.cleanStaffProfiles[idx] = {
+              id: email,
+              name: nm || cur.name || email,
+              img: imgData != null ? imgData : cur.img || null,
+              updatedAt: new Date().toISOString()
+            };
+          } else {
+            state.cleanStaffProfiles.push({
+              id: email,
+              name: nm || state.user?.name || email,
+              img: imgData || null,
+              createdAt: new Date().toISOString()
+            });
+          }
+
+          if (nm) state.user.name = nm;
+
+          try {
+            saveAll();
+            localStorage.setItem('cleanStaffProfiles', JSON.stringify(state.cleanStaffProfiles || []));
+          } catch (e) {}
+
+          modal.classList.add('hidden');
+          modal.style.display = 'none';
+          renderStaffPanel();
+        }
+
+        const f = imgInp && imgInp.files && imgInp.files[0];
+        if (f) {
+          const r = new FileReader();
+          r.onload = ev2 => finalize(ev2.target.result);
+          r.readAsDataURL(f);
+        } else {
+          finalize(null);
+        }
+        return;
+      }
+
+      // Botón "Cancelar" en el modal
+      if (target && target.closest && target.closest('#staffCancelProfile')) {
+        const modal = document.getElementById('staffProfileModal');
+        if (modal) {
+          modal.classList.add('hidden');
+          modal.style.display = 'none';
+        }
+        return;
+      }
+    });
+  }
+  
+  const listEl = document.getElementById('staffRequestsList');
+  if (!listEl) {
+    console.warn("No existe staffRequestsList en el DOM.");
+    return;
+  }
+
+  const requests = (state.cleaning || []).slice();
+  console.log("Solicitudes encontradas:", requests);
+
+  if (requests.length === 0) {
+    listEl.innerHTML = '<div class="muted">No hay solicitudes activas.</div>';
+  }
+
+  requests.forEach((r, idx) => {
+    const d = document.createElement('div');
+    d.className = 'staff-item';
+    d.dataset.idx = String(idx);
+    d.style.padding = '8px';
+    d.style.borderBottom = '1px dashed #ccc';
+    d.style.display = 'flex';
+    d.style.justifyContent = 'space-between';
+    const isEdit = (r.status === 'pending_edit' && r.editProposal);
+    d.innerHTML = `
+      <div style="flex:1">
+        <strong>${r.room}</strong> – ${r.user || 'Anónimo'}
+        <div class="muted" style="font-size:13px">${r.notes || ''}</div>
+        <div class="muted" style="font-size:12px;margin-top:4px">Horario: ${r.time || '-'} · ${fmtCycle(r.cycle)}</div>
+        <div class="muted" style="font-size:12px;margin-top:6px">
+          Creado: ${new Date(r.date || Date.now()).toLocaleString()}
+        </div>
+        ${isEdit ? `<div class="muted" style="font-size:12px;margin-top:4px">Propuesto: ${r.editProposal.time} · ${fmtCycle(r.editProposal.cycle)}</div>` : ''}
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <span style="font-size:13px;color:#888;">${r.status}</span>
+        <div>
+          ${isEdit ? `
+            <button class="btn small" data-idx="${idx}" data-action="staff-approve-edit">Aprobar cambio</button>
+            <button class="btn small ghost" data-idx="${idx}" data-action="staff-reject-edit">Archivar cambio</button>
+          ` : `
+            <button class="btn small" data-idx="${idx}" data-action="staff-mark-done">Marcar hecho</button>
+            <button class="btn small ghost" data-idx="${idx}" data-action="staff-archive">Archivar</button>
+          `}
+        </div>
+      </div>
+    `;
+    listEl.appendChild(d);
+  });
+
+  // Delegación de eventos (más robusta)
+  listEl.addEventListener('click', function(ev){
+    const btn = ev.target && ev.target.closest && ev.target.closest('button[data-action]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+    const idx = Number(btn.dataset.idx);
+    const req = state.cleaning && state.cleaning[idx];
+    if (!req) return;
+
+    if (action === 'staff-mark-done') {
+      const completed = Object.assign({}, req, { status: 'done', completedAt: new Date().toISOString() });
+      state.cleaningHistory = state.cleaningHistory || [];
+      state.cleaningHistory.push(completed);
+      state.cleaning.splice(idx, 1);
+      saveAll();
+      const item = btn.closest('.staff-item'); if (item) item.remove();
+      if (!listEl.children.length) listEl.innerHTML = '<div class="muted">No hay solicitudes activas.</div>';
+      if (typeof renderStaffHistoryList === 'function') renderStaffHistoryList();
+      if (typeof showNotice === 'function') showNotice('Solicitud marcada como hecha.', 'success');
+      try { renderStats(); renderDashboardCharts(); } catch(e){}
+      return;
+    }
+
+    if (action === 'staff-archive') {
+      const archived = Object.assign({}, req, { status: 'archived', archivedAt: new Date().toISOString() });
+      state.cleaningHistory = state.cleaningHistory || [];
+      state.cleaningHistory.push(archived);
+      state.cleaning.splice(idx, 1);
+      saveAll();
+      const item = btn.closest('.staff-item'); if (item) item.remove();
+      if (!listEl.children.length) listEl.innerHTML = '<div class="muted">No hay solicitudes activas.</div>';
+      if (typeof renderStaffHistoryList === 'function') renderStaffHistoryList();
+      try { renderAdminPanels(); } catch(e){}
+      try { fillSelects(); } catch(e){}
+      if (typeof showNotice === 'function') showNotice('Solicitud archivada.', 'info');
+      try { renderStats(); renderDashboardCharts(); } catch(e){}
+      return;
+    }
+
+    if (action === 'staff-approve-edit') {
+      // aplicar cambios propuestos y mantener solicitud activa
+      if (req.editProposal) {
+        req.time = req.editProposal.time;
+        req.cycle = req.editProposal.cycle;
+        req.editProposal = null;
+      }
+      req.status = 'pending';
+      saveAll();
+      const item = btn.closest('.staff-item'); if (item) {
+        // actualizar visual del item sin recrear toda la lista
+        item.querySelector('span').textContent = 'pending';
+        const muteds = item.querySelectorAll('.muted');
+        muteds.forEach(m => { if (m.textContent && m.textContent.startsWith('Propuesto:')) m.remove(); });
+      }
+      if (typeof showNotice === 'function') showNotice('Cambios aprobados.', 'success');
+      if (typeof renderStaffHistoryList === 'function') renderStaffHistoryList();
+      try { renderStats(); renderDashboardCharts(); } catch(e){}
+      return;
+    }
+
+    if (action === 'staff-reject-edit') {
+      // archivar cambios (no atendidos) y mantener solicitud original activa
+      const histEntry = Object.assign({}, req, {
+        status: 'edit_rejected',
+        archivedAt: new Date().toISOString(),
+        editProposal: req.editProposal ? Object.assign({}, req.editProposal) : null
+      });
+      state.cleaningHistory = state.cleaningHistory || [];
+      state.cleaningHistory.push(histEntry);
+      // limpiar propuesta y volver a pending
+      req.editProposal = null;
+      req.status = 'pending';
+      saveAll();
+      const item = btn.closest('.staff-item'); if (item) {
+        item.querySelector('span').textContent = 'pending';
+        const muteds = item.querySelectorAll('.muted');
+        muteds.forEach(m => { if (m.textContent && m.textContent.startsWith('Propuesto:')) m.remove(); });
+      }
+      if (typeof showNotice === 'function') showNotice('Cambios archivados.', 'info');
+      if (typeof renderStaffHistoryList === 'function') renderStaffHistoryList();
+      try { renderStats(); renderDashboardCharts(); } catch(e){}
+      return;
+    }
+  });
+
+  staffSection.addEventListener('click', function(ev){
+    const btnReport = ev.target && ev.target.closest && ev.target.closest('button[data-action="staff-report-room"]');
+    if (btnReport) {
+      const room = btnReport.dataset.room;
+      const forms = staffSection.querySelectorAll('.staff-report-form');
+      forms.forEach(f => { if (f && f.dataset && f.dataset.room) f.classList.add('hidden'); });
+      const form = staffSection.querySelector(`.staff-report-form[data-room="${room}"]`);
+      if (form) form.classList.remove('hidden');
+      return;
+    }
+    const btnSubmit = ev.target && ev.target.closest && ev.target.closest('button[data-action="staff-submit-report"]');
+    if (btnSubmit) {
+      const room = btnSubmit.dataset.room;
+      const typeEl = staffSection.querySelector(`.report-type[data-room="${room}"]`);
+      const notesEl = staffSection.querySelector(`.report-notes[data-room="${room}"]`);
+      const type = typeEl ? typeEl.value : 'Otros';
+      const notes = notesEl ? notesEl.value.trim() : '';
+      state.cleanReports = state.cleanReports || [];
+      state.cleanReports.push({ id: 'rep-'+Date.now()+'-'+Math.random().toString(36).slice(2,6), room, type, notes, reportedBy: state.user ? state.user.name : 'Staff', date: new Date().toISOString() });
+      saveAll();
+      const form = staffSection.querySelector(`.staff-report-form[data-room="${room}"]`);
+      if (form) form.classList.add('hidden');
+      if (typeof showNotice === 'function') showNotice('Reporte registrado para '+room, 'success');
+      return;
+    }
+    const btnCancel = ev.target && ev.target.closest && ev.target.closest('button[data-action="staff-cancel-report"]');
+    if (btnCancel) {
+      const room = btnCancel.dataset.room;
+      const form = staffSection.querySelector(`.staff-report-form[data-room="${room}"]`);
+      if (form) form.classList.add('hidden');
+      return;
+    }
+  });
+
+  // helper para historia (expuesto globalmente)
+  window.renderStaffHistoryList = function(){
+    const histEl = document.getElementById('staffHistoryList');
+    if (!histEl) return;
+    const hist = (state.cleaningHistory || []).slice().reverse();
+    histEl.innerHTML = '';
+    if (hist.length === 0) {
+      histEl.innerHTML = '<div class="muted">Sin historial</div>';
+    } else {
+      hist.forEach(h => {
+        const d = document.createElement('div');
+        d.style.padding = '8px';
+        d.style.borderBottom = '1px dashed #eee';
+        const tag = h.status === 'done' ? 'Atendida' : 'Archivada';
+        const when = h.completedAt ? new Date(h.completedAt).toLocaleString() : (h.archivedAt ? new Date(h.archivedAt).toLocaleString() : new Date(h.date||Date.now()).toLocaleString());
+        d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div><strong>${h.room}</strong> · ${h.user || 'Anónimo'}</div><div class="muted" style="font-size:12px">${when}</div></div><div class="muted" style="font-size:13px;margin-top:6px">${tag}</div>`;
+        histEl.appendChild(d);
+      });
+    }
+  };
+  // render inicial del historial
+  if (typeof window.renderStaffHistoryList === 'function') window.renderStaffHistoryList();
+  const histEl = document.getElementById('staffHistoryList');
+  if (histEl) {
+    const hist = (state.cleaningHistory || []).slice().reverse();
+    histEl.innerHTML = '';
+    if (hist.length === 0) {
+      histEl.innerHTML = '<div class="muted">Sin historial</div>';
+    } else {
+      hist.forEach(h => {
+        const d = document.createElement('div');
+        d.style.padding = '8px';
+        d.style.borderBottom = '1px dashed #eee';
+        const tag = h.status === 'done' ? 'Atendida' : 'Archivada';
+        const when = h.completedAt ? new Date(h.completedAt).toLocaleString() : (h.archivedAt ? new Date(h.archivedAt).toLocaleString() : new Date(h.date||Date.now()).toLocaleString());
+        d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div><strong>${h.room}</strong> · ${h.user || 'Anónimo'}</div><div class="muted" style="font-size:12px">${when}</div></div><div class="muted" style="font-size:13px;margin-top:6px">${tag}</div>`;
+        histEl.appendChild(d);
+      });
+    }
+  }
+}
+
+
+  function switchView(id) {
+  // Asegurar que la lista de secciones contenga "staff"
+  const sectionsList = sections || ['reservar', 'pagos', 'limpieza', 'owner', 'admin', 'clean', 'dashboard'];
+
+  // Ocultar todas
+  sectionsList.forEach(s => {
+    const el = document.getElementById(s);
+    if (el) {
+      el.classList.add('hidden');
+      el.setAttribute('aria-hidden', 'true');
+      try {
+        const ae = document.activeElement;
+        if (ae && el.contains(ae)) ae.blur();
+      } catch(e){}
+    }
+  });
+
+  // Mostrar la sección actual
+  const section = document.getElementById(id);
+  if (section) {
+    section.classList.remove('hidden');
+    section.setAttribute('aria-hidden', 'false');
+  } else {
+    console.warn("switchView: no existe sección", id);
+  }
+
+  // Actualizar menú activo
+  document.querySelectorAll("#menu li").forEach(li => {
+    li.classList.toggle("active", li.dataset.view === id);
+  });
+
+  // Llamar solo las funciones que existen
+  if (id === 'reservar' && typeof applyFiltersAndRender === 'function') applyFiltersAndRender();
+  //else if (id === 'clean' && typeof renderStaffPanel === 'function') renderStaffPanel();
+  else if (id === 'misReservas' && typeof renderMyReservations === 'function') renderMyReservations();
+  else if (id === 'pagos' && typeof renderPaymentsForUser === 'function') renderPaymentsForUser();
+  else if (id === 'limpieza' && typeof renderCleaningForUser === 'function') renderCleaningForUser();
+  else if (id === 'admin' && typeof renderAdminPanels === 'function') renderAdminPanels();
+  else if (id === 'owner' && typeof renderOwnerPanel === 'function') renderOwnerPanel();
+}
+
+  document.addEventListener("DOMContentLoaded", () => {
+  renderMenu();
+  // default view: admin sees dashboard, others see reservar
+  const initialView = (state && state.role === 'admin') ? 'dashboard' : 'reservar';
+  switchView(initialView);
+
+    const openLoginBtn = document.getElementById("openLoginBtn");
+    const closeLoginBtn = document.getElementById("closeLogin");
+    const loginModal = document.getElementById("loginModal");
+
+    if (openLoginBtn) {
+      openLoginBtn.addEventListener("click", () => { const lm = loginModal || document.getElementById('loginModal'); if (lm) { lm.classList.remove('hidden'); lm.style.display = 'flex'; } });
+    }
+    if (closeLoginBtn) {
+      closeLoginBtn.addEventListener("click", () => { const lm = loginModal || document.getElementById('loginModal'); if (lm) { lm.classList.add('hidden'); lm.style.display = 'none'; } });
+    }
+
+    const loginFormEl = document.getElementById("loginForm");
+    if (loginFormEl) {
+      loginFormEl.addEventListener("submit", e => {
+        e.preventDefault();
+        const nameVal = (document.getElementById("loginName") && document.getElementById("loginName").value) || '';
+        const emailVal = (document.getElementById("loginEmail") && document.getElementById("loginEmail").value) || '';
+
+        // validate: admin key (email contains 'Root' + name 'Admin') OR gmail for regular users
+        if (isAdminKey(emailVal, nameVal)) {
+          state.role = 'admin';
+        } else if (isCleaningStaffEmail(emailVal)) {
+          state.role = 'clean';
+        } else if (isGmailAddress(emailVal)) {
+          state.role = 'student';
+        } else {
+          alert('Correo inválido. Debe terminar en @gmail.com para usuarios o usar la clave Admin (Email contiene "Root" y Nombre "Admin").');
+          return;
+        }
+
+        state.loggedIn = true;
+        state.user = { email: emailVal, name: nameVal, role: state.role};
+
+                // Crear/actualizar perfil de staff al iniciar sesión como limpieza
+        if (state.role === 'clean') {
+          state.cleanStaffProfiles = state.cleanStaffProfiles || [];
+          const email = emailVal;
+          const name = nameVal;
+          const idx = state.cleanStaffProfiles.findIndex(p => p && p.id === email);
+
+          if (idx >= 0) {
+            const cur = state.cleanStaffProfiles[idx];
+            state.cleanStaffProfiles[idx] = {
+              id: email,
+              name: name || cur.name || email,
+              img: cur.img || null,
+              updatedAt: new Date().toISOString()
+            };
+          } else {
+            state.cleanStaffProfiles.push({
+              id: email,
+              name: name || email,
+              img: null,
+              createdAt: new Date().toISOString()
+            });
+          }
+
+          try {
+            saveAll();
+            localStorage.setItem('cleanStaffProfiles', JSON.stringify(state.cleanStaffProfiles || []));
+          } catch(e) {}
+        }
+
+        try {
+          state.analytics = state.analytics || { logins: [] };
+          if (state.role === 'student') {
+            state.analytics.logins.push({ user: nameVal, date: new Date().toISOString() });
+          }
+        } catch(e){}
+        // persistir y actualizar UI
+        try { if (typeof saveAll === 'function') saveAll(); } catch(e){}
+const userLabelEl = document.getElementById("userLabel");
+if (userLabelEl) userLabelEl.textContent = `${state.user.name} (${state.role})`;
+if (typeof computeUserProgress === 'function') computeUserProgress();
+if (typeof renderMenu === 'function') renderMenu();
+if (state.role === 'admin') switchView('dashboard'); else switchView('reservar');
+
+        const lm = loginModal || document.getElementById('loginModal'); if (lm) lm.classList.add("hidden");
+        // reconstruir menú y vista
+        if (typeof computeUserProgress === 'function') computeUserProgress();
+        if (typeof renderMenu === 'function') renderMenu();
+        if (typeof renderPaymentsForUser === 'function') renderPaymentsForUser();
+        // show dashboard only for admin
+        if (state.role === 'admin') switchView('dashboard'); else switchView('reservar');
+        try { renderStats(); renderDashboardCharts(); } catch(e){}
+      });
+    }
+
+    const reserveFormEl = document.getElementById("reserveForm");
+    if (reserveFormEl && false) {
+      reserveFormEl.addEventListener("submit", e => {
+        e.preventDefault();
+        const roomEl = document.getElementById("roomSelect");
+        const startEl = document.getElementById("startDate");
+        const endEl = document.getElementById("endDate");
+        const room = roomEl ? roomEl.value : '';
+        const start = startEl ? startEl.value : '';
+        const end = endEl ? endEl.value : '';
+
+        // evitar reservas duplicadas
+        const candidate = {
+          room,
+          start,
+          end,
+          guestSessionId: state.user ? null : (localStorage.getItem('guestSessionId') || null),
+          user: state.user ? state.user.name : null
+        };
+        // exact duplicate for same user/session
+        if (reservationExistsExact(candidate)) {
+          alert("Esa habitación ya está reservada por ti en el mismo intervalo.");
+          return;
+        }
+        // overlap check: don't allow overlapping reservations for the same room
+        if (reservationOverlapsForRoom(candidate)) {
+          alert('No es posible reservar: ya existe una reserva que se solapa en ese intervalo.');
+          return;
+        }
+
+        // legacy push (mantener por compatibilidad) y crear reserva normalizada
+        state.reservas = state.reservas || [];
+        state.reservas.push({ room, start, end, price: 3500 });
+
+        // crear reserva en el array principal (state.reservations)
+        const price = 3500;
+        const res = {
+          id: 'res-' + Date.now() + '-' + Math.random().toString(36).slice(2,6),
+          room,
+          start,
+          end,
+          notes: '',
+          guestSessionId: state.user ? null : (localStorage.getItem('guestSessionId') || null),
+          user: state.user ? state.user.name : null,
+          status: 'pending',
+          price,
+          createdAt: new Date().toISOString()
+        };
+        state.reservations = state.reservations || [];
+        state.reservations.push(res);
+        logReservation(res);
+        // persist flag: enable Pagos for this user or session permanently
+        try {
+          if (res.user) {
+            state.userFlags = state.userFlags || {};
+            state.userFlags[res.user] = state.userFlags[res.user] || {};
+            state.userFlags[res.user].pagosEnabled = true;
+          } else if (res.guestSessionId) {
+            state.sessionFlags = state.sessionFlags || {};
+            state.sessionFlags[res.guestSessionId] = state.sessionFlags[res.guestSessionId] || {};
+            state.sessionFlags[res.guestSessionId].pagosEnabled = true;
+          }
+        } catch(e){ console.warn('set pagos flag failed', e); }
+  // persistir y actualizar progreso/menu/pagos -> dedupe antes de persistir
+  try { if (typeof dedupeReservationsExact === 'function') dedupeReservationsExact(); else if (typeof saveAll === 'function') saveAll(); } catch(e){ console.warn('persist/dedupe failed', e); }
+        if (typeof computeUserProgress === 'function') computeUserProgress();
+        if (typeof renderMenu === 'function') renderMenu();
+        if (typeof renderPaymentsForUser === 'function') renderPaymentsForUser();
+        try { if (typeof computeUserProgress === 'function') computeUserProgress(); } catch(e){}
+        try { if (typeof renderMenu === 'function') renderMenu(); } catch(e){}
+        try { renderStats(); renderDashboardCharts(); } catch(e){}
+        try { if (typeof switchView === 'function') switchView('pagos'); } catch(e){}
+        alert("Habitación reservada. Te llevamos a Pagos para confirmar.");
+      });
+    }
+
+    const cleanFormEl = document.getElementById("cleanForm");
+    if (cleanFormEl) {
+      cleanFormEl.addEventListener("submit", e => {
+        e.preventDefault();
+        const roomEl = document.getElementById("cleanRoomSelect");
+        const notesEl = document.getElementById("cleanNotes");
+        const room = roomEl ? roomEl.value : '';
+        const notes = notesEl ? notesEl.value : '';
+        state.limpiezas = state.limpiezas || [];
+        state.limpiezas.push({ room, notes });
+        updateCleanHistory();
+        if (e && e.target && typeof e.target.reset === 'function') e.target.reset();
+      });
+    }
+  });
+
+  function updateCleanHistory() {
+    const ul = document.getElementById("cleanHistory");
+    ul.innerHTML = "";
+    state.limpiezas.forEach(l => {
+      const li = document.createElement("li");
+      li.textContent = `${l.room}: ${l.notes}`;
+      ul.appendChild(li);
+    });
+  }
+</script>
+
+<script>
+// Ocultar inicialmente Pagos y Limpieza
+document.addEventListener('DOMContentLoaded',()=>{
+const menuPagos=document.getElementById('menuPagos');
+const menuLimpieza=document.getElementById('menuLimpieza');
+const pagos=document.getElementById('pagos');
+const limpieza=document.getElementById('limpieza');
+if (menuPagos) menuPagos.classList.add('hidden');
+if (menuLimpieza) menuLimpieza.classList.add('hidden');
+if (pagos) pagos.classList.add('hidden');
+if (limpieza) limpieza.classList.add('hidden');
+
+
+// Cuando se confirma una reserva → mostrar Pagos
+document.addEventListener('reservaConfirmada',()=>{
+  if (menuPagos) menuPagos.classList.remove('hidden');
+});
+
+
+// Cuando se completa un pago → mostrar Limpieza
+document.addEventListener('pagoExitoso',()=>{
+  if (menuLimpieza) menuLimpieza.classList.remove('hidden');
+});
+});
+</script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const loginModal = document.getElementById("loginModal");
+    const openLoginBtn = document.getElementById("openLoginBtn");
+    const closeLoginBtn = document.getElementById("closeLogin");
+
+    // Asegurarse de que el modal esté oculto al cargar (si existe)
+    if (loginModal) {
+      loginModal.classList.add("hidden");
+      // Mostrar modal al hacer clic en “Iniciar sesión”
+      if (openLoginBtn) openLoginBtn.addEventListener("click", () => { loginModal.classList.remove("hidden"); loginModal.style.display = "flex"; });
+      // Cerrar modal al hacer clic en “Cerrar”
+      if (closeLoginBtn) closeLoginBtn.addEventListener("click", () => { loginModal.classList.add("hidden"); loginModal.style.display = "none"; });
+    } else {
+      // Fallback: attach open/close if buttons exist and modal will be queried later
+      if (openLoginBtn) openLoginBtn.addEventListener("click", () => { const lm = document.getElementById('loginModal'); if (lm) { lm.classList.remove('hidden'); lm.style.display='flex'; } });
+      if (closeLoginBtn) closeLoginBtn.addEventListener("click", () => { const lm = document.getElementById('loginModal'); if (lm) { lm.classList.add('hidden'); lm.style.display='none'; } });
+    }
+  });
+</script>
+
+<script>
+/* ---------------------------
+  Lógica completa: reservas -> login -> pagos -> limpieza
+  Pegar este script al final del body (reemplaza scripts previos similares)
+----------------------------*/
+document.addEventListener('DOMContentLoaded', function () {
+
+  /* ---------- Estado inicial (persistido) ---------- */
+  window.state = window.state || {
+    user: null,
+    role: 'guest',
+    rooms: JSON.parse(localStorage.getItem('rooms')) || [
+      { id: 'A101', beds:1, price:3500, services:['WiFi','Baño privado'], img:null, status:'available', location:'Edificio A' },
+      { id: 'A102', beds:1, price:3400, services:['WiFi'], img:null, status:'available', location:'Edificio A' },
+      { id: 'B201', beds:2, price:4200, services:['WiFi','Cocina'], img:null, status:'available', location:'Edificio B' },
+      { id: 'C301', beds:1, price:3600, services:['WiFi','Limpieza semanal'], img:null, status:'available', location:'Edificio C' }
+    ],
+  reservations: JSON.parse(localStorage.getItem('reservations')) || [], // each: {id,room,start,end,notes,guestSessionId,user,status,price}
+    cleaning: JSON.parse(localStorage.getItem('cleaning')) || [],
+    cleaningHistory: JSON.parse(localStorage.getItem('cleaningHistory')) || [],
+    cleanReports: JSON.parse(localStorage.getItem('cleanReports')) || [],
+    cleanStaffProfiles: JSON.parse(localStorage.getItem('cleanStaffProfiles')) || [],
+    cleanAssignments: JSON.parse(localStorage.getItem('cleanAssignments')) || [],
+    // Flags to persist visibility: per-user and per-session
+    userFlags: JSON.parse(localStorage.getItem('userFlags') || '{}'), // { userName: { pagosEnabled: true, limpiezaEnabled: true } }
+    sessionFlags: JSON.parse(localStorage.getItem('sessionFlags') || '{}') // { guestSessionId: { pagosEnabled: true } }
+  };
+
+  // MIGRACIÓN: si existe un `state` legacy (definido por scripts previos) con `reservas`,
+  // migrar esas entradas a `window.state.reservations` para mantener una sola fuente de verdad.
+  try {
+    if (typeof state !== 'undefined' && state && Array.isArray(state.reservas) && state.reservas.length) {
+      window.state.reservations = window.state.reservations || [];
+      state.reservas.forEach(r => {
+        // Normalizar campos mínimos esperados
+        const room = r.room || r.roomSelect || r.roomId || '';
+        const start = r.start || r.startDate || '';
+        const end = r.end || r.endDate || '';
+        const price = r.price || 0;
+        const notes = r.notes || r.note || '';
+        const status = r.status || 'pending';
+        // evitar duplicados exactos (room+start+end+user)
+        const exists = window.state.reservations.some(rr => rr.room === room && rr.start === start && rr.end === end && rr.user === (r.user || null));
+        if (!exists) {
+      window.state.reservations.push({
+        id: r.id || ('migr-' + Date.now() + '-' + Math.random().toString(36).slice(2,6)),
+        room,
+        start,
+        end,
+        notes,
+        guestSessionId: r.guestSessionId || null,
+        user: r.user || null,
+        status,
+        price,
+        createdAt: r.createdAt || new Date().toISOString()
+      });
+        }
+      });
+      // opcional: limpiar legacy para evitar remigración
+      try { state.reservas = []; } catch (e) { /* ignore */ }
+      saveAll();
+    }
+  } catch (e) { console.warn('Migration of legacy reservas failed', e); }
+
+  function saveAll(){
+  try { localStorage.setItem('rooms', JSON.stringify(state.rooms)); } catch(e){}
+  try { localStorage.setItem('reservations', JSON.stringify(state.reservations)); } catch(e){}
+  try { localStorage.setItem('cleaning', JSON.stringify(state.cleaning || [])); } catch(e){}
+  try { localStorage.setItem('cleaningHistory', JSON.stringify(state.cleaningHistory || [])); } catch(e){}
+  try { localStorage.setItem('cleanReports', JSON.stringify(state.cleanReports || [])); } catch(e){}
+  try { localStorage.setItem('cleanAssignments', JSON.stringify(state.cleanAssignments || [])); } catch(e){}
+  try { localStorage.setItem('cleanStaffProfiles', JSON.stringify(state.cleanStaffProfiles || [])); } catch(e){}
+  try { localStorage.setItem('userFlags', JSON.stringify(state.userFlags || {})); } catch(e){}
+  try { localStorage.setItem('sessionFlags', JSON.stringify(state.sessionFlags || {})); } catch(e){}
+}
+
+  // Normalize any persisted or legacy 'maintenance' statuses to 'occupied'
+  try {
+    state.rooms = (state.rooms || []).map(r => {
+      if (!r) return r;
+      if (String(r.status).toLowerCase() === 'maintenance') {
+        return Object.assign({}, r, { status: 'occupied' });
+      }
+      return r;
+    });
+    // persist normalized rooms back to storage
+    try { localStorage.setItem('rooms', JSON.stringify(state.rooms)); } catch(e){}
+  } catch(e) { console.warn('Normalization of maintenance status failed', e); }
+
+  /* ---------- Guest session id (para ligar reservas temporales) ---------- */
+  let guestSessionId = localStorage.getItem('guestSessionId');
+  if (!guestSessionId){
+    guestSessionId = 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2,8);
+    localStorage.setItem('guestSessionId', guestSessionId);
+  }
+
+  /* ---------- Helpers DOM ---------- */
+  const $ = s => document.querySelector(s);
+  const $all = s => Array.from(document.querySelectorAll(s));
+  function showNotice(msg, type='info'){ const target = $('#noticeContainer'); if(!target) return; const n = document.createElement('div'); n.className='notice'; n.textContent = msg; target.appendChild(n); setTimeout(()=>n.remove(),4500); }
+
+  // Debug helper (safe): log reservation objects if console available
+  function logReservation(res){ try { console.info && console.info('Reserva creada:', { id: res.id, room: res.room, user: res.user, guestSessionId: res.guestSessionId, status: res.status }); } catch(e){}
+  }
+
+  // Simple availability checker: returns true if no overlapping reservation exists
+  function isRoomAvailable(roomId, startISO, endISO){
+    try {
+      const start = new Date(startISO);
+      const end = new Date(endISO);
+      if (isNaN(start) || isNaN(end)) return false;
+      const list = state.reservations || [];
+      for (let i=0;i<list.length;i++){
+        const r = list[i];
+        if (!r || r.room !== roomId) continue;
+        if (r.status === 'cancelled' || r.status === 'rejected') continue;
+        // if ranges overlap
+        const rs = new Date(r.start);
+        const re = new Date(r.end);
+        if (isNaN(rs) || isNaN(re)) continue;
+        if (!(end < rs || start > re)) {
+          return false; // overlap
+        }
+      }
+      return true;
+    } catch(e){ console.warn('isRoomAvailable error', e); return false; }
+  }
+
+  // Check if two date ranges overlap (inclusive)
+  function reservationsOverlap(aStart, aEnd, bStart, bEnd){
+    try{
+      const as = new Date(aStart);
+      const ae = new Date(aEnd);
+      const bs = new Date(bStart);
+      const be = new Date(bEnd);
+      if (isNaN(as) || isNaN(ae) || isNaN(bs) || isNaN(be)) return false;
+      return !(ae < bs || as > be);
+    } catch(e){ return false; }
+  }
+
+  // Exact duplicate: same room + same start + same end for same user or same guestSessionId
+  function reservationExistsExact(candidate){
+    try{
+      const list = state.reservations || [];
+      return list.some(r => {
+        if (!r || !r.room) return false;
+        if (r.room !== candidate.room) return false;
+        if (r.start !== candidate.start || r.end !== candidate.end) return false;
+        // only consider active reservations
+        if (r.status === 'cancelled' || r.status === 'rejected') return false;
+        const sameUser = candidate.user && r.user && candidate.user === r.user;
+        const sameGuest = candidate.guestSessionId && r.guestSessionId && candidate.guestSessionId === r.guestSessionId;
+        return sameUser || sameGuest;
+      });
+    } catch(e){ return false; }
+  }
+
+  // Overlap for same room (any reservation that intersects the given range)
+  function reservationOverlapsForRoom(candidate){
+    try{
+      const list = state.reservations || [];
+      return list.some(r => {
+        if (!r || r.room !== candidate.room) return false;
+        if (r.status === 'cancelled' || r.status === 'rejected') return false;
+        if (!r.start || !r.end) return false;
+        return reservationsOverlap(candidate.start, candidate.end, r.start, r.end);
+      });
+    } catch(e){ return false; }
+  }
+
+  /* ---------- switchView (simple) ---------- */
+  window.switchView = function(viewName){
+    const views = ['dashboard','reservar','pagos','misReservas','limpieza','owner','clean','admin','accesos'];
+    views.forEach(v=>{
+      const el = document.getElementById(v);
+      if (!el) return;
+      const ae = document.activeElement;
+      if (ae && el.contains(ae)) { try { ae.blur(); } catch(e){} }
+      if (v === viewName) {
+        el.classList.remove('hidden');
+        el.removeAttribute('inert');
+        el.setAttribute('aria-hidden','false');
+      } else {
+        el.classList.add('hidden');
+        el.setAttribute('inert','');
+        el.setAttribute('aria-hidden','true');
+      }
+    });
+    $all('#menu li').forEach(li => li.classList.toggle('active', li.dataset.view === viewName));
+  };
+
+  /* ---------- fillSelects (llenado de selects) ---------- */
+  window.fillSelects = function(){
+    const roomSelect = $('#roomSelect');
+    if(roomSelect){
+      roomSelect.innerHTML = '';
+      state.rooms.forEach(r=>{
+        const opt = document.createElement('option');
+        opt.value = r.id;
+        opt.textContent = `${r.id} · ${r.beds} cama(s) · ${r.price} MXN (${r.status})`;
+        // disable selecting rooms that are not available
+        if (String(r.status).toLowerCase() !== 'available') opt.disabled = true;
+        roomSelect.appendChild(opt);
+      });
+    }
+    const roomForClean = $('#roomForClean');
+    if(roomForClean){
+      roomForClean.innerHTML = '';
+      // only rooms that user has paid reservations will be added dynamically when rendering cleaning
+    }
+    // dashboard rooms list
+    const roomsList = $('#roomsList');
+    if(roomsList){
+      roomsList.innerHTML = '';
+      state.rooms.forEach(r=>{
+        const node = document.createElement('div'); node.className='room';
+        node.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <h4>${r.id}</h4>
+            <div class="muted small">${r.status}</div>
+          </div>
+          <div class="meta">${r.beds} cama(s) · ${r.services.join(', ')}</div>
+          <div style="margin-top:auto;display:flex;gap:8px;align-items:center;justify-content:space-between">
+            <div style="font-weight:600">${r.price} MXN</div>
+            <div>
+              <button class="btn small" data-room="${r.id}" ${r.status!=='available'?'disabled':''}>Reservar</button>
+              <button class="btn small ghost" data-view="roomDetails" data-room="${r.id}">Ver</button>
+            </div>
+          </div>`;
+        roomsList.appendChild(node);
+      });
+    }
+  };
+
+  /* ---------- Render feed (tarjetas) ---------- */
+  const browseEl = $('#browseRooms');
+  const searchEl = $('#roomSearch');
+  const bedsEl = $('#filterBeds');
+  const statusEl = $('#filterStatus');
+  const sortEl = $('#sortRooms');
+  const clearFiltersBtn = $('#clearFilters');
+
+  function stringToColor(str){
+    let hash = 0; for(let i=0;i<str.length;i++) hash = str.charCodeAt(i) + ((hash<<5) - hash);
+    const c = (hash & 0x00FFFFFF).toString(16).toUpperCase(); return '#' + '00000'.substring(0,6-c.length) + c;
+  }
+
+  function createRoomCard(room){
+    const div = document.createElement('div'); div.className='card-room';
+    const thumb = document.createElement('div'); thumb.className='room-thumb';
+    if(room.img) thumb.style.backgroundImage = `url(${room.img})`;
+    else { const a = stringToColor(room.id+'A'), b=stringToColor(room.id+'B'); thumb.style.backgroundImage = `linear-gradient(135deg, ${a}, ${b})`; thumb.innerHTML = `<div style="padding:6px;border-radius:6px;background:rgba(0,0,0,0.18);font-size:14px">${room.id}</div>`; }
+    const body = document.createElement('div'); body.className='room-body';
+    body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:600">${room.beds} cama(s) · ${room.id}</div>
+        <div class="filter-pill">${room.status}</div>
+      </div>
+      <div class="room-meta">${room.services.join(' · ')}</div>
+      <div class="room-meta">Ubicación: ${room.location || 'Residencias Campus'}</div>
+      <div style="margin-top:auto" class="room-actions">
+        <div style="font-weight:700">${room.price} MXN</div>
+        <div>
+          <button class="btn small" data-room="${room.id}" ${room.status!=='available'?'disabled':''}>Reservar</button>
+          <button class="btn small ghost" data-view="roomDetails" data-room="${room.id}">Ver</button>
+        </div>
+      </div>`;
+    div.appendChild(thumb); div.appendChild(body);
+
+    function isDuplicateReservation(candidate) {
+  const list = state.reservations || [];
+  return list.some(r => {
+    if (!r.room || !r.start || !r.end) return false;
+    // solo considerar reservas activas
+    if (r.status === 'cancelled' || r.status === 'rejected') return false;
+    // comparar usuario o guestSessionId
+    const sameUser = (candidate.user && r.user && candidate.user === r.user);
+    const sameGuest = (candidate.guestSessionId && r.guestSessionId && candidate.guestSessionId === r.guestSessionId);
+    const userMatch = sameUser || sameGuest;
+    // mismas fechas y misma habitación
+    const sameRoom = r.room === candidate.room;
+    const sameDates = (r.start === candidate.start && r.end === candidate.end);
+    return userMatch && sameRoom && sameDates;
+  });
+}
+
+// Remover duplicados exactos en state.reservations (limpieza inicial)
+function dedupeReservationsExact() {
+  try {
+    const list = (state.reservations || []).filter(r => r && r.status !== 'cancelled' && r.status !== 'rejected');
+    const rank = s => (s === 'paid' ? 3 : (s === 'pending' ? 2 : 1));
+    // group by owner (user or guest) and room
+    const groups = Object.create(null);
+    list.forEach(r => {
+      const owner = r.user || r.guestSessionId || '__anon__';
+      const key = `${owner}::${r.room}`;
+      groups[key] = groups[key] || [];
+      groups[key].push(r);
+    });
+
+    const merged = [];
+    Object.keys(groups).forEach(gk => {
+      const arr = groups[gk].slice().sort((a,b)=> new Date(a.start) - new Date(b.start));
+      if (arr.length === 0) return;
+      // merge overlapping intervals for this owner+room
+      let cur = Object.assign({}, arr[0]);
+      // ensure numeric compareable dates
+      cur.start = cur.start || '';
+      cur.end = cur.end || cur.start;
+      for (let i=1;i<arr.length;i++){
+        const it = arr[i];
+        if (!it) continue;
+        const curEnd = new Date(cur.end);
+        const itStart = new Date(it.start);
+        const itEnd = new Date(it.end);
+        if (isNaN(curEnd) || isNaN(itStart) || isNaN(itEnd)) {
+          // if dates invalid, fallback to keep both (append separate)
+          merged.push(it);
+          continue;
+        }
+        // overlap or contiguous (it.start <= cur.end)
+        if (itStart <= curEnd) {
+          // merge: extend end, keep canonical room price (do not sum), combine notes, pick best status/id
+          cur.end = (itEnd > curEnd) ? it.end : cur.end;
+          // set price to the room's canonical price if available, otherwise keep max of existing
+          try {
+            const roomObj = (state.rooms || []).find(rr => rr && rr.id === cur.room);
+            cur.price = roomObj ? Number(roomObj.price) : Math.max(Number(cur.price) || 0, Number(it.price) || 0);
+          } catch (e) {
+            cur.price = Math.max(Number(cur.price) || 0, Number(it.price) || 0);
+          }
+          cur.notes = [cur.notes || '', it.notes || ''].filter(Boolean).join(' | ');
+          // prefer reservation id/status from the higher ranked one
+          if (rank(it.status) > rank(cur.status)) {
+            cur.status = it.status;
+            cur.id = it.id || cur.id;
+          }
+        } else {
+          // no overlap -> push current and start new
+          merged.push(cur);
+          cur = Object.assign({}, it);
+        }
+      }
+      // push last
+      if (cur) merged.push(cur);
+    });
+
+    // also keep reservations that were cancelled/rejected (if any) - append them
+    const cancelled = (state.reservations || []).filter(r => r && (r.status === 'cancelled' || r.status === 'rejected')) || [];
+    state.reservations = merged.concat(cancelled);
+    try { saveAll(); } catch(e) { console.warn('saveAll failed in dedupe', e); }
+  } catch (e) { console.warn('dedupeReservationsExact error', e); }
+}
+
+// Llamar dedupe al cargar para limpiar duplicados previos
+try { dedupeReservationsExact(); } catch(e){ console.warn('Dedupe failed', e); }
+
+if (typeof document !== 'undefined') {
+  const reserveForm = document.getElementById('reserveForm');
+  if (reserveForm) {
+    reserveForm.addEventListener('submit', function(ev){
+      ev.preventDefault();
+      const submitBtn = reserveForm.querySelector('button[type="submit"]');
+      if (submitBtn && submitBtn.dataset.processing === '1') return; // debounce
+      if (submitBtn) submitBtn.dataset.processing = '1';
+
+      const room = $('#roomSelect') ? $('#roomSelect').value : null;
+      const selectedRoomForCheck = state.rooms.find(r=>r.id===room);
+      if (selectedRoomForCheck && String(selectedRoomForCheck.status).toLowerCase() !== 'available') {
+        if ($('#reserveMsg')) $('#reserveMsg').textContent = 'No es posible reservar: la habitación no está disponible.';
+        if (typeof showNotice === 'function') showNotice('No es posible reservar: la habitación no está disponible.', 'danger');
+        if (submitBtn) submitBtn.dataset.processing = '0';
+        return;
+      }
+      const start = $('#startDate') ? $('#startDate').value : null;
+      const end = $('#endDate') ? $('#endDate').value : null;
+      const notes = $('#notes') ? $('#notes').value.trim() : '';
+
+      // validaciones
+      if (!room || !start || !end) {
+        if ($('#reserveMsg')) $('#reserveMsg').textContent = 'Completa todos los campos de la reserva.';
+        if (submitBtn) submitBtn.dataset.processing = '0';
+        return;
+      }
+      // prevent start date in the past
+      try {
+        const todayStr = new Date().toISOString().slice(0,10);
+        if (start && start < todayStr) {
+          if ($('#reserveMsg')) $('#reserveMsg').textContent = 'La fecha de inicio no puede ser anterior al día de hoy.';
+          if (typeof showNotice === 'function') showNotice('La fecha de inicio no puede ser anterior al día de hoy.', 'danger');
+          if (submitBtn) submitBtn.dataset.processing = '0';
+          return;
+        }
+      } catch(e){}
+      if (new Date(end) < new Date(start)) {
+        if ($('#reserveMsg')) $('#reserveMsg').textContent = 'La fecha fin debe ser posterior a la fecha de inicio.';
+        if (submitBtn) submitBtn.dataset.processing = '0';
+        return;
+      }
+
+      // disponibilidad por rango
+      if (!isRoomAvailable(room, start, end)) {
+        //if ($('#reserveMsg')) $('#reserveMsg').textContent = 'No es posible reservar: la habitación ya está ocupada en esas fechas.';
+        if (typeof showNotice === 'function') showNotice('Reserva fallida: conflicto de fechas.', 'danger');
+        if (submitBtn) submitBtn.dataset.processing = '0';
+        return;
+      }
+
+      // candidate para duplicado exacto
+      const candidate = {
+        room,
+        start,
+        end,
+        guestSessionId: state.user ? null : (localStorage.getItem('guestSessionId') || guestSessionId),
+        user: state.user ? state.user.name : null,
+        status: 'pending'
+      };
+
+      if (isDuplicateReservation(candidate)) {
+        if ($('#reserveMsg')) $('#reserveMsg').textContent = 'Ya existe una reserva idéntica para esta sesión/usuario.';
+        if (typeof showNotice === 'function') showNotice('Ya existe una reserva idéntica.', 'danger');
+        if (submitBtn) submitBtn.dataset.processing = '0';
+        return;
+      }
+
+      // si pasa todas las comprobaciones -> crear reserva
+      const rm = state.rooms.find(r => r.id === room);
+      const price = rm ? rm.price : 0;
+      const res = {
+        id: 'res-' + Date.now() + '-' + Math.random().toString(36).slice(2,6),
+        room,
+        start,
+        end,
+        notes,
+        guestSessionId: candidate.guestSessionId,
+        user: candidate.user,
+        status: 'pending',
+        price
+      };
+
+      // prevent exact duplicate and overlapping reservations before saving
+      if (reservationExistsExact({ room: res.room, start: res.start, end: res.end, user: res.user, guestSessionId: res.guestSessionId })) {
+        if ($('#reserveMsg')) $('#reserveMsg').textContent = 'Ya existe una reserva idéntica para esta sesión/usuario.';
+        if (typeof showNotice === 'function') showNotice('Ya existe una reserva idéntica.', 'danger');
+        if (submitBtn) submitBtn.dataset.processing = '0';
+        return;
+      }
+      if (reservationOverlapsForRoom({ room: res.room, start: res.start, end: res.end })) {
+        if ($('#reserveMsg')) $('#reserveMsg').textContent = 'No es posible reservar: conflicto de fechas con otra reserva.';
+        if (typeof showNotice === 'function') showNotice('Reserva fallida: conflicto de fechas.', 'danger');
+        if (submitBtn) submitBtn.dataset.processing = '0';
+        return;
+      }
+
+  state.reservations.push(res);
+  try { if (typeof dedupeReservationsExact === 'function') dedupeReservationsExact(); else if (typeof saveAll === 'function') saveAll(); } catch(e){ console.warn('persist/dedupe failed', e); }
+
+      if (state.user) {
+        if ($('#reserveMsg')) $('#reserveMsg').textContent = 'Reserva creada y asociada a tu cuenta. Ve a Pagos para confirmarla.';
+      } else {
+        if ($('#reserveMsg')) $('#reserveMsg').textContent = 'Reserva creada. Para asociarla y pagarla, inicia sesión ahora.';
+        const lm = $('#loginModal'); if (lm) { lm.classList.remove('hidden'); lm.style.display = 'flex'; setTimeout(()=>{ const ef = $('#loginEmail'); if(ef) ef.focus(); },80); }
+      }
+
+      // actualizar UI
+      if (typeof computeUserProgress === 'function') computeUserProgress();
+      if (typeof renderMenu === 'function') renderMenu();
+      if (typeof renderPaymentsForUser === 'function') renderPaymentsForUser();
+      if (typeof fillSelects === 'function') fillSelects();
+      if (typeof applyFiltersAndRender === 'function') applyFiltersAndRender();
+      if (typeof renderStats === 'function') renderStats();
+      if (typeof switchView === 'function') switchView('pagos');
+
+      // re-enable after breve pausa
+      setTimeout(()=> { if (submitBtn) submitBtn.dataset.processing = '0'; }, 800);
+    });
+  }
+}
+
+/***********************
+ * Mostrar solo reservas únicas en Pagos (guard guardado)
+ ***********************/
+
+function getUserPendingReservations(username) {
+  const list = state.reservations || [];
+  // filtrar por usuario y status pending/paid según necesites; y dedupe por room+dates
+  const filtered = list.filter(r => r.user === username && (r.status === 'pending'));
+  // dedupe exacto visual (clave room-start-end)
+  const seen = new Set();
+  const out = [];
+  filtered.forEach(r => {
+    const key = `${r.room}::${r.start}::${r.end}`;
+    if (!seen.has(key)) { seen.add(key); out.push(r); }
+  });
+  return out;
+}
+
+    // reservar click (crea reserva temporal si no hay usuario)
+    const reserveBtn = div.querySelector('button[data-room]');
+    if (reserveBtn) reserveBtn.addEventListener('click', function(){
+      const roomId = this.dataset.room;
+      // find room price
+      const rm = state.rooms.find(r=>r.id===roomId);
+      // prevent reserving non-available rooms via quick card button
+      if (!rm || String(rm.status).toLowerCase() !== 'available') {
+        if (typeof showNotice === 'function') showNotice('No es posible reservar: la habitación no está disponible.', 'danger');
+        return;
+      }
+      const price = rm ? rm.price : 0;
+      const start = new Date().toISOString().slice(0,10);
+      const end = new Date(Date.now() + 24*3600*1000).toISOString().slice(0,10);
+      const res = {
+        id: 'res-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),
+        room: roomId,
+        start,
+        end,
+        notes: '',
+        guestSessionId,
+        user: state.user ? state.user.name : null, // null for guest
+        status: 'pending', // pending => needs payment
+        price
+      };
+      // prevent exact duplicates/overlaps before pushing
+      const cand = { room: res.room, start: res.start, end: res.end, guestSessionId: res.guestSessionId, user: res.user };
+      if (reservationExistsExact(cand)) {
+        if (typeof showNotice === 'function') showNotice('Ya existe una reserva idéntica para esta sesión/usuario.', 'danger');
+        return;
+      }
+      if (reservationOverlapsForRoom(cand)) {
+        if (typeof showNotice === 'function') showNotice('No es posible reservar: conflicto de fechas con otra reserva.', 'danger');
+        return;
+      }
+      //state.reservations.push(res);
+      //saveAll();
+      //showNotice('Reserva creada (temporal). Si deseas pagarla y confirmarla, inicia sesión para que quede asociada a tu cuenta.', 'info');
+      // ensure select is filled and preselect room
+      fillSelects();
+      if ($('#roomSelect')) $('#roomSelect').value = roomId;
+      // show reservar view and scroll to form
+      switchView('reservar');
+      // actualizar progreso y menú para que aparezca la sección de Pagos si aplica
+      if (typeof computeUserProgress === 'function') computeUserProgress();
+      if (typeof renderMenu === 'function') renderMenu();
+      if (typeof renderPaymentsForUser === 'function') renderPaymentsForUser();
+      setTimeout(()=> { const rc = document.getElementById('reserveCard'); if (rc) rc.scrollIntoView({behavior:'smooth', block:'start'}); }, 120);
+    });
+
+    // ver
+    const viewBtn = div.querySelector('button[data-view="roomDetails"]');
+    if (viewBtn) viewBtn.addEventListener('click', function(){
+      alert(`${room.id}\nPrecio: ${room.price} MXN\nServicios: ${room.services.join(', ')}\nEstado: ${room.status}`);
+    });
+
+    return div;
+  }
+
+  function applyFiltersAndRender(){
+    if (!browseEl) return;
+    let list = (state.rooms || []).slice();
+    const q = (searchEl && searchEl.value || '').trim().toLowerCase();
+    if (q) list = list.filter(r => (r.id && r.id.toLowerCase().includes(q)) || (r.services && r.services.join(' ').toLowerCase().includes(q)) || (r.location && r.location.toLowerCase().includes(q)));
+    const bedsVal = bedsEl ? bedsEl.value : 'any';
+    if (bedsVal !== 'any') { const n = Number(bedsVal); list = list.filter(r => r.beds && (n===3? r.beds>=3 : r.beds===n)); }
+    const st = statusEl ? statusEl.value : 'any';
+    if (st !== 'any') list = list.filter(r => r.status === st);
+    const sortVal = sortEl ? sortEl.value : 'relevance';
+    if (sortVal === 'price_asc') list.sort((a,b)=>a.price-b.price);
+    if (sortVal === 'price_desc') list.sort((a,b)=>b.price-a.price);
+    browseEl.innerHTML = '';
+    if (list.length === 0) { browseEl.innerHTML = `<div class="muted">No se encontraron habitaciones con esos filtros.</div>`; return; }
+    list.forEach(r => browseEl.appendChild(createRoomCard(r)));
+  }
+
+  if (searchEl) searchEl.addEventListener('input', applyFiltersAndRender);
+  if (bedsEl) bedsEl.addEventListener('change', applyFiltersAndRender);
+  if (statusEl) statusEl.addEventListener('change', applyFiltersAndRender);
+  if (sortEl) sortEl.addEventListener('change', applyFiltersAndRender);
+  if (clearFiltersBtn) clearFiltersBtn.addEventListener('click', function(){
+    if (searchEl) searchEl.value = '';
+    if (bedsEl) bedsEl.value = 'any';
+    if (statusEl) statusEl.value = 'any';
+    if (sortEl) sortEl.value = 'relevance';
+    applyFiltersAndRender();
+  });
+
+  /* ---------- Reserva via formulario (si el usuario completa manualmente) ---------- */
+  
+(function(){
+  const reserveForm = document.getElementById('reserveForm');
+  if (!reserveForm) return;
+
+  if (false) reserveForm.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+
+    // capturar valores
+    const room = document.getElementById('roomSelect') ? document.getElementById('roomSelect').value : null;
+    const start = document.getElementById('startDate') ? document.getElementById('startDate').value : null;
+    const end = document.getElementById('endDate') ? document.getElementById('endDate').value : null;
+    const notes = document.getElementById('notes') ? document.getElementById('notes').value.trim() : '';
+
+    // validación básica de fechas
+    if (!room || !start || !end) {
+      const msgEl = document.getElementById('reserveMsg');
+      if (msgEl) msgEl.textContent = 'Completa todos los campos de la reserva.';
+      return;
+    }
+    // prevent start date in the past
+    try {
+      const todayStr = new Date().toISOString().slice(0,10);
+      if (start && start < todayStr) {
+        const msgEl = document.getElementById('reserveMsg'); if (msgEl) msgEl.textContent = 'La fecha de inicio no puede ser anterior al día de hoy.';
+        if (typeof showNotice === 'function') showNotice('La fecha de inicio no puede ser anterior al día de hoy.', 'danger');
+        return;
+      }
+    } catch(e){}
+    if (new Date(end) < new Date(start)) {
+      const msgEl = document.getElementById('reserveMsg');
+      if (msgEl) msgEl.textContent = 'La fecha fin debe ser posterior a la fecha de inicio.';
+      return;
+    }
+
+    // preparar reserva
+    const rm = (window.state && state.rooms) ? state.rooms.find(r => r.id === room) : null;
+    // prevent reserving occupied/unavailable rooms via the manual form
+    if (rm && String(rm.status).toLowerCase() !== 'available') {
+      const msgEl = document.getElementById('reserveMsg'); if (msgEl) msgEl.textContent = 'No es posible reservar: la habitación no está disponible.';
+      if (typeof showNotice === 'function') showNotice('No es posible reservar: la habitación no está disponible.', 'danger');
+      return;
+    }
+    const price = rm ? rm.price : 0;
+    const res = {
+      id: 'res-' + Date.now() + '-' + Math.random().toString(36).slice(2,6),
+      room,
+      start,
+      end,
+      notes,
+      guestSessionId: state.user ? null : (localStorage.getItem('guestSessionId') || ('g_'+Date.now()+'_'+Math.random().toString(36).slice(2,8))),
+      user: state.user ? state.user.name : null,
+      status: 'pending',
+      price,
+      createdAt: new Date().toISOString()
+    };
+
+  // guardar reserva
+  state.reservations = state.reservations || [];
+  state.reservations.push(res);
+  // persistir: preferimos ejecutar la deduplicación (que ya persiste)
+  try { if (typeof dedupeReservationsExact === 'function') dedupeReservationsExact(); else if (typeof saveAll === 'function') saveAll(); else localStorage.setItem('reservations', JSON.stringify(state.reservations)); } catch(e){ console.warn('persist/dedupe failed', e); }
+
+    // Mensaje para el usuario
+    const msgEl = document.getElementById('reserveMsg');
+    if (state.user) {
+      if (msgEl) msgEl.textContent = 'Reserva creada y asociada a tu cuenta. Ve a Pagos para confirmarla.';
+      // opcional: redirigir automáticamente a Pagos
+      // switchView('pagos'); renderPaymentsForUser();
+    } else {
+      if (msgEl) msgEl.textContent = 'Reserva creada. Para asociarla y pagarla, inicia sesión ahora.';
+      // Abrir modal de login inmediatamente (comportamiento deseado)
+      const lm = document.getElementById('loginModal');
+      if (lm) {
+        lm.classList.remove('hidden');
+        // asegurar que el modal se muestre como flex
+        lm.style.display = 'flex';
+        // foco en el campo de email para agilizar login
+        setTimeout(()=> {
+          const emailField = document.getElementById('loginEmail');
+          if (emailField) { emailField.focus(); }
+        }, 80);
+      }
+    }
+
+    // actualizar UI (rellenar selects, actualizar dashboard etc.)
+    if (typeof fillSelects === 'function') fillSelects();
+    if (typeof applyFiltersAndRender === 'function') applyFiltersAndRender();
+    if (typeof renderStats === 'function') renderStats();
+  // actualizar progreso del usuario y reconstruir menú/ pagos
+  if (typeof computeUserProgress === 'function') computeUserProgress();
+  if (typeof renderMenu === 'function') renderMenu();
+  if (typeof renderPaymentsForUser === 'function') renderPaymentsForUser();
+
+  });
+})();
+
+  /* ---------- Login handling: cuando el usuario inicia sesión, vinculamos reservas temporales ---------- */
+  const loginForm = document.getElementById('loginForm');
+  if (loginForm){
+    loginForm.addEventListener('submit', function(ev){
+      ev.preventDefault();
+      const email = ($('#loginEmail') && $('#loginEmail').value || '').trim();
+      const cleanemail = ($('#logincleanEmail') && $('#logincleanEmail').value || '').trim();
+      const name = ($('#loginName') && $('#loginName').value || '').trim();
+      const cleanname = ($('#logincleanName') && $('#logincleanName').value || '').trim();
+      const desiredRole = ($('#loginRole') && $('#loginRole').value) || 'student';
+      if(!email || !name) { alert('Completa nombre y correo.'); return; }
+
+      // admin override: if the admin key is present (email contains 'Root' and name is 'Admin'), grant admin role
+      if (isAdminKey(email, name)) {
+        state.role = 'admin';
+      } else {
+        // if user selected admin but doesn't provide admin key, reject
+        if (desiredRole === 'admin') { alert('Credenciales de administrador inválidas.'); return; }
+        // For non-admin roles require a gmail address
+        if (!isGmailAddress(email)) { alert('Correo inválido: debe terminar en @gmail.com'); return; }
+        state.role = desiredRole || 'student';
+      }
+
+      if (isAdminKey(cleanemail, cleanname)) {
+        state.role = 'admin';
+      }
+      // set user in state
+      state.user = { email, name };
+      try {
+        state.analytics = state.analytics || { logins: [] };
+        if (state.role === 'student') {
+          state.analytics.logins.push({ user: name, date: new Date().toISOString() });
+        }
+      } catch(e){}
+      saveAll();
+      $('#userLabel').textContent = name + (state.role ? ' ('+state.role+')' : '');
+      $('#dashName').textContent = name;
+      $('#dashRole').textContent = state.role==='admin' ? 'Administrador' : 'Estudiante';
+      // associate guest reservations created in this session
+      let attached = 0;
+      state.reservations.forEach(r=>{
+        if (r.user == null && r.guestSessionId && r.guestSessionId === guestSessionId){
+          r.user = state.user.name;
+          r.guestSessionId = null;
+          attached++;
+        }
+      });
+      saveAll();
+      // close modal
+      const lm = $('#loginModal'); if(lm) lm.classList.add('hidden');
+      showNotice('Sesión iniciada. Reservas temporales asociadas: '+attached,'success');
+      // render payments and cleaning now available
+      if (typeof renderMenu === 'function') renderMenu();
+      renderPaymentsForUser();
+      renderCleaningForUser();
+      // navigate: only admin sees dashboard
+        if (state.role === 'admin') switchView('dashboard'); else switchView('reservar');
+        try { renderStats(); renderDashboardCharts(); } catch(e){}
+    });
+  }
+
+  /* ---------- Pagos: render dinámico por usuario (REEMPLAZAR con esta versión) ---------- */
+function renderPaymentsForUser(){
+  const pagosSection = document.getElementById('pagos');
+  if(!pagosSection) return;
+  // clear content and build custom content so user cannot input arbitrary amounts
+  pagosSection.innerHTML = '<h3>Pagos</h3>';
+  if(!state.user){
+    pagosSection.innerHTML += '<p class="muted">Debes iniciar sesión para ver y pagar tus reservas.</p>';
+    return;
+  }
+  // find pending reservations of user
+  const userName = state.user.name;
+  const pending = state.reservations.filter(r => r.user === userName && r.status === 'pending');
+  if(pending.length === 0){
+    pagosSection.innerHTML += '<p class="muted">No tienes reservas pendientes de pago.</p>';
+    return;
+  }
+  const list = document.createElement('div');
+  list.innerHTML = '<p class="muted">Reservas pendientes de pago:</p>';
+  pending.forEach(r=>{
+    const card = document.createElement('div'); card.className='card'; card.style.margin='8px 0';
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:600">${r.room} · ${r.start} → ${r.end}</div>
+          <div class="muted" style="font-size:13px">${r.notes || ''}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-weight:700">${r.price} MXN</div>
+        </div>
+      </div>
+      <div style="margin-top:8px">
+        <label style="font-size:13px" for="pm-${r.id}">Método de pago</label>
+        <select class="pay-method" id="pm-${r.id}" data-res="${r.id}" style="width:200px;padding:8px;border-radius:8px;border:1px solid #e2e8f0">
+          <option value="card">Tarjeta</option>
+          <option value="paypal">PayPal</option>
+          <option value="transfer">Transferencia</option>
+        </select>
+      </div>
+      <div class="pay-fields" id="pf-${r.id}" style="margin-top:8px"></div>
+      <div style="margin-top:8px;display:flex;gap:8px">
+        <button class="btn pay-confirm" data-res="${r.id}">Confirmar pago</button>
+        <button class="btn ghost pay-cancel" data-res="${r.id}">Cancelar</button>
+      </div>
+      <div class="muted" id="pm-msg-${r.id}" style="font-size:12px;margin-top:6px"></div>
+    `;
+    list.appendChild(card);
+  });
+  pagosSection.appendChild(list);
+
+  // helpers de campos y validación
+  function luhnCheck(num){
+    try{
+      const s = String(num||'').replace(/\D/g,'');
+      if (s.length < 13 || s.length > 19) return false;
+      let sum=0, dbl=false; for(let i=s.length-1;i>=0;i--){ let d = s.charCodeAt(i)-48; if (dbl) { d*=2; if (d>9) d-=9; } sum+=d; dbl=!dbl; } return (sum%10)===0;
+    }catch(e){ return false; }
+  }
+  function renderFields(resId, method){
+    const el = document.getElementById(`pf-${resId}`);
+    if (!el) return;
+    if (method==='card') {
+      el.innerHTML = `
+        <div class="row">
+          <div style="flex:2">
+            <label>Número de tarjeta</label>
+            <input type="text" inputmode="numeric" maxlength="19" class="card-number" data-res="${resId}" placeholder="4111 1111 1111 1111" />
+          </div>
+          <div style="flex:1">
+            <label>Vencimiento (MM/YY)</label>
+            <input type="text" class="card-exp" data-res="${resId}" placeholder="MM/YY" maxlength="5" />
+          </div>
+          <div style="flex:1">
+            <label>CVV</label>
+            <input type="password" maxlength="3" inputmode="numeric" class="card-cvv" data-res="${resId}" placeholder="123" />
+          </div>
+        </div>
+        <label>Nombre en la tarjeta</label>
+        <input type="text" class="card-name" data-res="${resId}" placeholder="Tu nombre" />
+      `;
+      const numEl = document.querySelector(`.card-number[data-res="${resId}"]`);
+      const expEl = document.querySelector(`.card-exp[data-res="${resId}"]`);
+      const cvvEl = document.querySelector(`.card-cvv[data-res="${resId}"]`);
+      if (numEl) numEl.addEventListener('input', function(){
+        let d = this.value.replace(/\D/g,'').slice(0,16);
+        const g = d.match(/.{1,4}/g);
+        this.value = g ? g.join(' ') : '';
+      });
+      if (numEl) numEl.addEventListener('keydown', function(e){
+        const k = e.key;
+        if (!(/[0-9]/.test(k)) && !['Backspace','Delete','ArrowLeft','ArrowRight','Tab'].includes(k)) e.preventDefault();
+      });
+      if (expEl) expEl.addEventListener('input', function(){
+        let d = this.value.replace(/\D/g,'').slice(0,4);
+        if (d.length === 1 && d !== '0' && d !== '1') d = '0' + d;
+        if (d.length >= 2) {
+          let mm = parseInt(d.slice(0,2),10);
+          if (isNaN(mm) || mm <= 0) mm = 1;
+          if (mm > 12) mm = 12;
+          const mmStr = mm < 10 ? '0'+mm : String(mm);
+          const yy = d.slice(2,4);
+          this.value = yy ? mmStr + '/' + yy : mmStr + '/';
+        } else {
+          this.value = d;
+        }
+      });
+      if (cvvEl) cvvEl.addEventListener('input', function(){
+        this.value = this.value.replace(/\D/g,'').slice(0,3);
+      });
+      if (cvvEl) cvvEl.addEventListener('keydown', function(e){
+        const k = e.key;
+        if (!(/[0-9]/.test(k)) && !['Backspace','Delete','ArrowLeft','ArrowRight','Tab'].includes(k)) e.preventDefault();
+      });
+    } else if (method==='paypal') {
+      el.innerHTML = `
+        <label>Correo de PayPal</label>
+        <input type="email" class="paypal-email" data-res="${resId}" placeholder="tu-correo@ejemplo.com" />
+      `;
+    } else {
+      el.innerHTML = `
+        <label>Referencia de transferencia</label>
+        <input type="text" class="transfer-ref" data-res="${resId}" placeholder="Ej. ABC12345" />
+        <label style="margin-top:6px">Banco</label>
+        <input type="text" class="transfer-bank" data-res="${resId}" placeholder="Nombre del banco" />
+      `;
+    }
+  }
+
+  // render inicial de campos
+  $all('.pay-method').forEach(sel=>{
+    renderFields(sel.dataset.res, sel.value);
+    sel.addEventListener('change', function(){ renderFields(this.dataset.res, this.value); });
+  });
+
+  // confirmar pago con validación por método
+  $all('.pay-confirm').forEach(btn=>{
+    btn.addEventListener('click', function(){
+      const rid = this.dataset.res;
+      const res = state.reservations.find(x=>x.id===rid);
+      if(!res) { showNotice('Reserva no encontrada','danger'); return; }
+      const sel = document.getElementById(`pm-${rid}`);
+      const msg = document.getElementById(`pm-msg-${rid}`);
+      const method = sel ? sel.value : 'card';
+      let ok = false;
+      if (method==='card') {
+        const num = document.querySelector(`.card-number[data-res="${rid}"]`)?.value || '';
+        const exp = document.querySelector(`.card-exp[data-res="${rid}"]`)?.value || '';
+        const cvv = document.querySelector(`.card-cvv[data-res="${rid}"]`)?.value || '';
+        const name = document.querySelector(`.card-name[data-res="${rid}"]`)?.value || '';
+        const expOk = /^(0[1-9]|1[0-2])\/[0-9]{2}$/.test(exp);
+        if (!luhnCheck(num)) { msg.textContent = 'Número de tarjeta inválido.'; return; }
+        if (!expOk) { msg.textContent = 'Vencimiento inválido (MM/YY).'; return; }
+        if (!/^\d{3}$/.test(cvv)) { msg.textContent = 'CVV inválido.'; return; }
+        if (!name.trim()) { msg.textContent = 'Nombre requerido.'; return; }
+        ok = true;
+      } else if (method==='paypal') {
+        const email = document.querySelector(`.paypal-email[data-res="${rid}"]`)?.value || '';
+        if (!/.+@.+\..+/.test(email)) { msg.textContent = 'Correo de PayPal inválido.'; return; }
+        ok = true;
+      } else {
+        const ref = document.querySelector(`.transfer-ref[data-res="${rid}"]`)?.value || '';
+        if (!ref.trim()) { msg.textContent = 'Referencia de transferencia requerida.'; return; }
+        ok = true;
+      }
+      if (!ok) return;
+      // asegurar asociación al usuario actual
+      try { if (!res.user && state.user && state.user.name) res.user = state.user.name; } catch(e){}
+      // marcar como pagada (no persistimos datos sensibles)
+      res.status = 'paid';
+      res.paidAt = new Date().toISOString();
+      try { if (!res.accessCode) { res.accessCode = genAccessCode(5); } } catch(e){}
+      try {
+        const roomObj = (state.rooms || []).find(r => r.id === res.room);
+        if (roomObj) roomObj.status = 'occupied';
+      } catch(e){}
+      try { if (typeof dedupeReservationsExact === 'function') dedupeReservationsExact(); else if (typeof saveAll === 'function') saveAll(); } catch(e){ console.warn('persist/dedupe after pay failed', e); }
+      try { state.userProgress = 'pagado'; } catch(e){}
+      if (typeof computeUserProgress === 'function') computeUserProgress();
+      if (typeof updateMenuVisibility === 'function') updateMenuVisibility();
+      if (typeof renderMenu === 'function') renderMenu();
+      if (typeof fillSelects === 'function') fillSelects();
+      try { localStorage.setItem('reservations', JSON.stringify(state.reservations)); } catch(e){}
+      try { document.dispatchEvent(new CustomEvent('pagoExitoso', { detail: { reservationId: res.id, method } })); } catch(e){}
+      showNotice('Pago confirmado para '+res.room+' · Clave: '+(res.accessCode||''),'success');
+      renderPaymentsForUser();
+      if (typeof renderCleaningForUser === 'function') renderCleaningForUser();
+      try { if (typeof renderMyReservations === 'function') renderMyReservations(); } catch(e){}
+      try { if (typeof applyFiltersAndRender === 'function') applyFiltersAndRender(); } catch(e){}
+      try { if (typeof renderStats === 'function') renderStats(); } catch(e){}
+      try { if (typeof switchView === 'function') switchView('misReservas'); } catch(e){}
+    });
+  });
+
+  // cancelar (limpia mensajes/inputs)
+  $all('.pay-cancel').forEach(btn=>{
+    btn.addEventListener('click', function(){
+      const rid = this.dataset.res; const msg = document.getElementById(`pm-msg-${rid}`);
+      const fields = document.getElementById(`pf-${rid}`); if (fields) fields.innerHTML = '';
+      const sel = document.getElementById(`pm-${rid}`); if (sel) sel.selectedIndex = 0; renderFields(rid, 'card');
+      if (msg) msg.textContent = '';
+    });
+  });
+  
+}
+
+  try {
+  localStorage.setItem('reservations', JSON.stringify(state.reservations));
+} catch (e) { console.warn('save reservations fail', e); }
+
+function genAccessCode(len){
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
+  const n = (len && len>0) ? len : 5;
+  let out = '';
+  for(let i=0;i<n;i++) out += chars.charAt(Math.floor(Math.random()*chars.length));
+  return out;
+}
+
+// ---------- actualizar progreso y visibilidad ----------
+if (typeof computeUserProgress === 'function') computeUserProgress();
+if (typeof updateMenuVisibility === 'function') updateMenuVisibility();
+
+// volver a renderizar pagos (para que desaparezca de pendientes)
+if (typeof renderPaymentsForUser === 'function') renderPaymentsForUser();
+
+// habilitar / renderizar limpieza para el usuario
+if (typeof renderCleaningForUser === 'function') renderCleaningForUser();
+
+function computeUserProgress(){
+  const userName = state.user ? state.user.name : null;
+  const guestId = localStorage.getItem('guestSessionId') || null;
+  const relevant = (state.reservations || []).filter(r => {
+    if (userName && r.user === userName) return true;
+    if (!userName && r.guestSessionId && r.guestSessionId === guestId) return true;
+    return false;
+  });
+  const anyPaid = relevant.some(r => r.status === 'paid');
+  const anyPending = relevant.some(r => r.status === 'pending');
+  if (anyPaid) state.userProgress = 'pagado';
+  else if (anyPending) state.userProgress = 'reservado';
+  else state.userProgress = 'inicio';
+}
+
+function updateMenuVisibility(){
+  const liPagos = document.querySelector('#menu li[data-view="pagos"]');
+  const liLimpieza = document.querySelector('#menu li[data-view="limpieza"]');
+  const liMis = document.querySelector('#menu li[data-view="misReservas"]');
+  // Only show these entries for students/guests. Hide for owner/clean/admin unless
+  // explicitly allowed by their progress.
+  const role = state.role || 'guest';
+  const allow = (role === 'student' || role === 'guest');
+  const userName = state.user ? state.user.name : null;
+  const hasPaid = !!userName && (state.reservations || []).some(r => r.user === userName && r.status === 'paid');
+  if (liPagos) {
+    if (allow && (state.userProgress === 'reservado' || state.userProgress === 'pagado')) liPagos.classList.remove('hidden');
+    else liPagos.classList.add('hidden');
+  }
+  if (liLimpieza) {
+    if (allow && state.userProgress === 'pagado') liLimpieza.classList.remove('hidden');
+    else liLimpieza.classList.add('hidden');
+  }
+  if (liMis) {
+    if (allow && hasPaid) liMis.classList.remove('hidden');
+    else liMis.classList.add('hidden');
+  }
+  try {
+    const current = document.querySelector('#menu li.active')?.dataset?.view;
+    if (current === 'misReservas' && typeof renderMyReservations === 'function') renderMyReservations();
+  } catch(e){}
+}
+
+function renderAccessPanel(){
+  const sec = document.getElementById('accesos');
+  if (!sec) return;
+  sec.innerHTML = '<h3>Mis habitaciones</h3><div id="accessList" style="margin-top:8px"></div>';
+  if (!state.user){
+    const msg = document.createElement('p'); msg.className='muted'; msg.textContent='Debes iniciar sesión para ver tus accesos.'; sec.appendChild(msg); return;
+  }
+  // sincronizar con almacenamiento
+  try { const persisted = JSON.parse(localStorage.getItem('accesses') || '[]'); if (Array.isArray(persisted)) state.accesses = persisted; } catch(e){}
+  const name = state.user.name;
+  // combinar accesos persistidos con reservas pagadas
+  const fromAcc = (state.accesses || []).filter(a => a && a.user === name);
+  const fromRes = (state.reservations || []).filter(r => r && r.user === name && r.status === 'paid').map(r => ({ id:r.id, user:r.user, room:r.room, start:r.start, end:r.end, price:r.price, accessCode:r.accessCode }));
+  const map = Object.create(null);
+  [...fromAcc, ...fromRes].forEach(x => { if (!x) return; map[x.id] = map[x.id] || x; if (!map[x.id].accessCode && x.accessCode) map[x.id].accessCode = x.accessCode; });
+  const paid = Object.values(map);
+  const listEl = document.getElementById('accessList'); if (!listEl) return;
+  if (paid.length === 0){ listEl.innerHTML = '<p class="muted">No tienes habitaciones pagadas.</p>'; return; }
+  listEl.innerHTML = '';
+  paid.forEach(r => {
+    const card = document.createElement('div'); card.className = 'card'; card.style.margin = '8px 0';
+    card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:600">${r.room} · ${r.start} → ${r.end}</div><div class="muted" style="font-size:13px">Pagada</div></div><div style="text-align:right"><div style="font-weight:700">${r.price || ''} MXN</div></div></div>`;
+    const c = document.createElement('div'); c.style.marginTop = '8px'; c.innerHTML = `<strong>Clave de acceso: </strong><span style="font-family:monospace">${r.accessCode || ''}</span>`;
+    card.appendChild(c);
+    listEl.appendChild(card);
+  });
+}
+
+  /* ---------- Limpieza: solo permite solicitar para habitaciones pagadas del usuario ---------- */
+  // utilidad para formatear la frecuencia
+function formatCycle(c){
+  return {
+    "daily": "Diario",
+    "2days": "Cada 2 días",
+    "weekly": "Semanal"
+  }[c] || c;
+}
+
+/* ---------- Limpieza: solo permite solicitar para habitaciones pagadas del usuario ---------- */
+function renderCleaningForUser(){
+  const limSection = document.getElementById('limpieza');
+  if(!limSection) return;
+
+  // encabezado básico (se sobrescribe abajo para usuarios)
+  limSection.innerHTML = '<h3>Solicitar limpieza</h3>';
+
+  // si no hay usuario logueado
+  if(!state.user){
+    limSection.innerHTML += '<p class="muted">Debes iniciar sesión para solicitar limpieza y ver tu historial.</p>';
+    return;
+  }
+
+  const userName = state.user.name;
+
+  // Reservas pagadas del usuario (pueden solicitar limpieza)
+  const paid = (state.reservations || []).filter(r => r.user === userName && r.status === 'paid');
+
+  // Sección principal: formulario si tiene habitaciones pagadas
+  if(paid.length === 0){
+    limSection.innerHTML += '<p class="muted">No tienes habitaciones pagadas. Paga una reserva primero para solicitar limpieza.</p>';
+  } else {
+    const formWrap = document.createElement('div'); formWrap.className='card';
+    formWrap.innerHTML = `
+      <form id="cleanFormUser">
+        <label for="roomForCleanUser">Habitación</label>
+        <select id="roomForCleanUser" required></select>
+
+        <label>Hora deseada</label>
+        <select id="cleaningTimeUser">
+          <option value="07:00">07:00</option>
+          <option value="09:00">09:00</option>
+          <option value="11:00">11:00</option>
+          <option value="13:00">13:00</option>
+          <option value="15:00">15:00</option>
+          <option value="17:00">17:00</option>
+          <option value="19:00">19:00</option>
+        </select>
+
+        <label>Frecuencia</label>
+        <select id="cleaningCycleUser">
+          <option value="daily">Diario</option>
+          <option value="2days">Cada 3 días</option>
+          <option value="weekly">Semanal</option>
+        </select>
+
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn" type="submit">Enviar</button>
+          <button class="btn ghost" type="button" id="clearCleanUser">Limpiar formulario</button>
+        </div>
+        <div id="cleanMsgUser" class="muted" style="margin-top:8px"></div>
+      </form>
+      <hr style="margin:12px 0">
+      <div><strong>Mis solicitudes activas</strong><ul id="myCleaningRequestsUser" class="muted"></ul></div>
+    `;
+    limSection.appendChild(formWrap);
+
+    // fill select with user's paid rooms
+    const sel = document.getElementById('roomForCleanUser');
+    sel.innerHTML = '';
+    paid.forEach(r => { const opt = document.createElement('option'); opt.value = r.room; opt.textContent = `${r.room}`; sel.appendChild(opt); });
+
+    // list user's cleaning requests (active) - restringir a solo una activa
+    function renderMyCleanList(){
+      const ul = document.getElementById('myCleaningRequestsUser'); ul.innerHTML = '';
+      const myActive = (state.cleaning || []).filter(c => c.user === userName);
+      if (myActive.length === 0) {
+        ul.innerHTML = '<li class="muted">No tienes solicitudes activas.</li>';
+        return;
+      }
+      const c = myActive[0];
+      const li = document.createElement('li');
+      li.style.marginBottom = '6px';
+      const editInfo = (c.status === 'pending_edit' && c.editProposal) ? ` · Propuesto: ${c.editProposal.time} · ${formatCycle(c.editProposal.cycle)}` : '';
+      li.innerHTML = `<strong>${c.room}</strong> · ${c.time} · ${formatCycle(c.cycle)}${editInfo} <span class="muted" style="font-size:12px">(${c.status})</span>`;
+      ul.appendChild(li);
+      // bloquear selección de habitación si ya existe una activa
+      const roomSel = document.getElementById('roomForCleanUser');
+      if (roomSel) { roomSel.value = c.room; roomSel.disabled = true; }
+    }
+    renderMyCleanList();
+
+    // handlers: submit + clear
+    const cleanFormUser = document.getElementById('cleanFormUser');
+    if(cleanFormUser){
+      cleanFormUser.addEventListener('submit', function(ev){
+        ev.preventDefault();
+        const room = document.getElementById('roomForCleanUser').value;
+        const time = document.getElementById('cleaningTimeUser').value;
+        const cycle = document.getElementById('cleaningCycleUser').value;
+
+        if(!room || !time || !cycle) { document.getElementById('cleanMsgUser').textContent = 'Completa todos los campos'; return; }
+        // verificar si ya existe una solicitud activa del usuario
+        state.cleaning = state.cleaning || [];
+        const existing = state.cleaning.find(c => c.user === userName);
+        if (existing) {
+          // crear propuesta de edición en la solicitud existente
+          existing.editProposal = { time, cycle, proposedAt: new Date().toISOString() };
+          existing.status = 'pending_edit';
+          saveAll();
+          document.getElementById('cleanMsgUser').textContent = 'Cambios propuestos. Pendiente de aprobación del staff.';
+          renderMyCleanList();
+          if (typeof showNotice === 'function') showNotice('Cambios propuestos a la solicitud existente.', 'info');
+          try { renderStats(); renderDashboardCharts(); } catch(e){}
+        } else {
+          // crear solicitud activa
+          const req = { id:'c-'+Date.now(), room, time, cycle, user: userName, status:'pending', date: new Date().toISOString() };
+          state.cleaning.push(req);
+          saveAll();
+          document.getElementById('cleanMsgUser').textContent = 'Solicitud enviada.';
+          // reset tiempo/frecuencia
+          document.getElementById('cleaningTimeUser').selectedIndex = 0;
+          document.getElementById('cleaningCycleUser').selectedIndex = 0;
+          renderMyCleanList();
+          if (typeof showNotice === 'function') showNotice('Solicitud enviada. El equipo la atenderá pronto.', 'success');
+          try { renderStats(); renderDashboardCharts(); } catch(e){}
+        }
+      });
+    }
+    const clearBtn = document.getElementById('clearCleanUser');
+    if(clearBtn) clearBtn.addEventListener('click', ()=>{ 
+      document.getElementById('cleaningTimeUser').selectedIndex = 0;
+      document.getElementById('cleaningCycleUser').selectedIndex = 0;
+      document.getElementById('cleanMsgUser').textContent='';
+    });
+  }
+
+  // -------------------
+  // HISTORIAL del usuario (solicitudes completadas o archivadas)
+  // -------------------
+  const historyWrap = document.createElement('div');
+  historyWrap.style.marginTop = '14px';
+  historyWrap.innerHTML = '<h4>Historial de mis solicitudes</h4><div id="myCleaningHistory" class="card" style="padding:8px"></div>';
+  limSection.appendChild(historyWrap);
+
+  function renderMyCleaningHistory(){
+    const container = document.getElementById('myCleaningHistory');
+    container.innerHTML = '';
+    const hist = (state.cleaningHistory || []).filter(h => h.user === userName);
+    if (hist.length === 0) {
+      container.innerHTML = '<div class="muted">No tienes historial de solicitudes completadas.</div>';
+      return;
+    }
+    hist.slice().sort((a,b)=> (b.completedAt||b.archivedAt||b.date) > (a.completedAt||a.archivedAt||a.date) ? 1 : -1).forEach(h => {
+      const el = document.createElement('div');
+      el.style.padding = '8px';
+      el.style.borderBottom = '1px dashed #f0f4f8';
+      const tag = (h.status === 'done') ? 'Atendida' : (h.status === 'edit_rejected' ? 'Cambios archivados' : 'Archivada (no atendida)');
+      const when = h.completedAt ? new Date(h.completedAt).toLocaleString() : (h.archivedAt ? new Date(h.archivedAt).toLocaleString() : new Date(h.date||Date.now()).toLocaleString());
+      const baseLine = `<div class=\"muted\" style=\"font-size:12px;margin-top:4px\">Horario: ${h.time || '-'} · ${formatCycle(h.cycle)}</div>`;
+      const proposedLine = (h.status === 'edit_rejected' && h.editProposal) ? `<div class=\"muted\" style=\"font-size:12px;margin-top:4px\">Propuesto: ${h.editProposal.time} · ${formatCycle(h.editProposal.cycle)}</div>` : '';
+      el.innerHTML = `<div style=\"display:flex;justify-content:space-between;align-items:center\"><div><strong>${h.room}</strong> · ${h.user}</div><div class=\"muted\" style=\"font-size:12px\">${when}</div></div>${baseLine}${proposedLine}<div class=\"muted\" style=\"font-size:13px;margin-top:6px\">${tag}</div>`;
+      container.appendChild(el);
+    });
+    // opción: botón descargar historial del usuario
+    const dlBtn = document.createElement('button'); dlBtn.className='btn small'; dlBtn.style.marginTop='8px'; dlBtn.textContent='Descargar historial (JSON)';
+    dlBtn.addEventListener('click', ()=>{
+      const userHist = hist;
+      const blob = new Blob([JSON.stringify(userHist, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `historial_limpieza_${userName}.json`; a.click(); URL.revokeObjectURL(url);
+    });
+    container.appendChild(dlBtn);
+  }
+
+  renderMyCleaningHistory();
+}
+
+function renderMyReservations(){
+  const sec = document.getElementById('misReservas');
+  if(!sec) return;
+  try { sec.classList.remove('hidden'); sec.setAttribute('aria-hidden','false'); sec.style.display='block'; } catch(e){}
+  sec.innerHTML = '<h3>Mis reservas</h3><div id="myResList"></div>';
+  if(!state.user){
+    const msg = document.createElement('p'); msg.className='muted'; msg.textContent='Debes iniciar sesión para ver tus reservas.'; sec.appendChild(msg);
+    return;
+  }
+  // Refrescar desde almacenamiento para evitar desincronización
+  try { const persisted = JSON.parse(localStorage.getItem('reservations') || '[]'); if (Array.isArray(persisted) && persisted.length >= (state.reservations||[]).length) state.reservations = persisted; } catch(e){}
+  const name = (state.user && state.user.name) ? String(state.user.name).trim().toLowerCase() : null;
+  const legacyName = state.userName ? String(state.userName).trim().toLowerCase() : null;
+  const guestId = localStorage.getItem('guestSessionId') || null;
+  const all = (window.state && window.state.reservations) ? window.state.reservations : (state.reservations || []);
+  const list = (all || []).filter(function(r){
+    if (!r) return false;
+    const ru = r.user ? String(r.user).trim().toLowerCase() : null;
+    const matchUser = !!name && ru === name;
+    const matchLegacy = !!legacyName && ru === legacyName;
+    const matchGuest = !!guestId && r.guestSessionId === guestId;
+    return matchUser || matchLegacy || matchGuest;
+  });
+  const container = document.getElementById('myResList');
+  if (!container) return;
+  try { console.info('MisReservas: user=', state.user, 'totalRes=', (all||[]).length); } catch(e){}
+  if(list.length === 0){
+    const allPaid = (all || []).filter(r => r && r.status === 'paid');
+    try { console.info('MisReservas: list vacío; allPaid=', allPaid.length); } catch(e){}
+    if (allPaid.length === 0) {
+      const msg = document.createElement('p'); msg.className='muted'; msg.textContent='No tienes reservas registradas.'; container.appendChild(msg); return;
+    }
+    allPaid.forEach(r => {
+      const d = document.createElement('div');
+      d.className = 'card';
+      d.style.margin = '8px 0';
+      const statusLabel = 'Pagada';
+      d.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-weight:600">${r.room} · ${r.start} → ${r.end}</div>
+            <div class="muted" style="font-size:13px">${r.notes || ''}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="muted" style="font-size:12px">${statusLabel}</div>
+            <div style="font-weight:700">${r.price || ''} MXN</div>
+          </div>
+        </div>
+      `;
+      if (r.accessCode) {
+        const c = document.createElement('div'); c.style.marginTop = '8px'; c.innerHTML = `<strong>Clave de acceso: </strong><span style="font-family:monospace">${r.accessCode}</span>`; d.appendChild(c);
+      }
+      container.appendChild(d);
+    });
+    return;
+  }
+  container.innerHTML = '';
+  list.forEach(r => {
+    const d = document.createElement('div');
+    d.className = 'card';
+    d.style.margin = '8px 0';
+    const statusLabel = (r.status === 'paid') ? 'Pagada' : (r.status === 'pending') ? 'Pendiente' : (r.status||'-');
+    d.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:600">${r.room} · ${r.start} → ${r.end}</div>
+          <div class="muted" style="font-size:13px">${r.notes || ''}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="muted" style="font-size:12px">${statusLabel}</div>
+          <div style="font-weight:700">${r.price || ''} MXN</div>
+        </div>
+      </div>
+    `;
+    if (r.status === 'paid' && r.accessCode) {
+      const c = document.createElement('div');
+      c.style.marginTop = '8px';
+      c.innerHTML = `<strong>Clave de acceso: </strong><span style="font-family:monospace">${r.accessCode}</span>`;
+      d.appendChild(c);
+    }
+    container.appendChild(d);
+  });
+}
+
+// Ensure initial visible view is 'reservar' (no automatic show of limpieza)
+// previous code switched to limpieza here which made limpieza the first view on load.
+// Use reservar as the default entry point for regular users.
+switchView('reservar');
+
+  // Reemplaza el array rooms en tu state por este (incluye 4 imágenes iniciales)
+state.rooms = [
+  {
+    id: 'A101',
+    beds: 1,
+    price: 3500,
+    services: ['WiFi', 'Baño privado'],
+    img: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?q=80&w=1200&auto=format&fit=crop',
+    status: 'available',
+    location: 'Edificio A'
+  },
+  {
+    id: 'A102',
+    beds: 1,
+    price: 3400,
+    services: ['WiFi'],
+    img: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=1200&auto=format&fit=crop',
+    status: 'available',
+    location: 'Edificio A'
+  },
+  {
+    id: 'B201',
+    beds: 2,
+    price: 4200,
+    services: ['WiFi', 'Cocina'],
+    img: 'https://images.unsplash.com/photo-1554995207-c18c203602cb?q=80&w=1200&auto=format&fit=crop',
+    status: 'available',
+    location: 'Edificio B'
+  },
+  {
+    id: 'C301',
+    beds: 1,
+    price: 3600,
+    services: ['WiFi', 'Limpieza semanal'],
+    img: 'https://www.residenciasarria.com/blog/wp-content/uploads/2019/03/compartir-habitacion-residencia-universitaria.jpg',
+    status: 'available',
+    location: 'Edificio C'
+  }
+];
+
+  /* ---------- Admin views (panel) - keep global visibility for admin role ---------- */
+  function renderAdminPanels(){
+  // adminRooms (ahora con uploader por habitación)
+  const adminRoomsEl = document.getElementById('adminRooms');
+  if(adminRoomsEl){
+    adminRoomsEl.innerHTML = '';
+    state.rooms.forEach((r, idx) => {
+      const d = document.createElement('div');
+      d.style.padding = '8px';
+      d.style.borderBottom = '1px dashed #eef5ff';
+      d.style.display = 'flex';
+      d.style.alignItems = 'center';
+      d.style.justifyContent = 'space-between';
+      d.innerHTML = `
+        <div style="flex:1">
+          <strong>${r.id}</strong> · ${r.beds} cama(s) · <span class="muted">${r.status}</span>
+          <div class="muted" style="font-size:13px">${r.location || ''}</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <div style="width:84px;height:60px;border-radius:6px;overflow:hidden;border:1px solid #eef5ff;background:#f8fafc">
+            ${ r.img ? `<img src="${r.img}" alt="${r.id}" style="width:100%;height:100%;object-fit:cover">` : `<div style="padding:6px;font-size:12px;color:var(--muted)">No image</div>`}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <input type="file" accept="image/*" data-idx="${idx}" class="admin-img-input" />
+            <button class="btn small" data-idx="${idx}" data-action="remove-img">Eliminar</button>
+          </div>
+        </div>
+      `;
+      adminRoomsEl.appendChild(d);
+    });
+
+    // Attach handlers to inputs/buttons
+    const inputs = adminRoomsEl.querySelectorAll('.admin-img-input');
+    inputs.forEach(inp => {
+      inp.addEventListener('change', function(e){
+        const file = this.files && this.files[0];
+        const idx = Number(this.dataset.idx);
+        if (!file) return;
+        // validar tamaño (ej: max 2MB)
+        const MAX = 2 * 1024 * 1024;
+        if (file.size > MAX) {
+          alert('La imagen es muy grande. Usa una imagen < 2MB o reduce su resolución.');
+          this.value = '';
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = function(ev){
+          const dataUrl = ev.target.result; // base64 DataURL
+          // guardar en state.rooms[idx].img
+          if (state.rooms[idx]) {
+            state.rooms[idx].img = dataUrl;
+            saveAll();
+            // re-renderiza admin y feed
+            renderAdminPanels();
+            if (typeof applyFiltersAndRender === 'function') applyFiltersAndRender();
+            if (typeof fillSelects === 'function') fillSelects();
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+
+    // remove image buttons
+    adminRoomsEl.querySelectorAll('button[data-action="remove-img"]').forEach(btn=>{
+      btn.addEventListener('click', function(){
+        const idx = Number(this.dataset.idx);
+        if (state.rooms[idx]) {
+          state.rooms[idx].img = null;
+          saveAll();
+          renderAdminPanels();
+          if (typeof applyFiltersAndRender === 'function') applyFiltersAndRender();
+        }
+      });
+    });
+  }
+
+  // adminRequests (mantener lógica previa)
+  /* ---------- adminRequests: eliminar y archivar solicitudes al marcar hecho ---------- */
+
+const adminReq = document.getElementById('adminRequests');
+if (adminReq) {
+  // Asegurar que exista el array de historial
+  state.cleaningHistory = state.cleaningHistory || JSON.parse(localStorage.getItem('cleaningHistory')) || [];
+
+  adminReq.innerHTML = '';
+
+  if (!state.cleaning || state.cleaning.length === 0) {
+    adminReq.innerHTML = '<div class="muted">Sin solicitudes</div>';
+  } else {
+    // Lista de solicitudes activas
+    state.cleaning.forEach((c, idx) => {
+      const d = document.createElement('div');
+      d.style.padding = '8px';
+      d.style.borderBottom = '1px dashed #eef5ff';
+      d.style.display = 'flex';
+      d.style.justifyContent = 'space-between';
+      d.style.alignItems = 'flex-start';
+      d.innerHTML = `
+        <div style="flex:1">
+          <div style="font-weight:600">${c.room} · ${c.user || 'Anónimo'}</div>
+          <div class="muted" style="font-size:13px">${c.notes || ''}</div>
+          <div class="muted" style="font-size:12px;margin-top:6px">Creado: ${new Date(c.date || Date.now()).toLocaleString()}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+          <div class="muted" style="font-size:13px">${c.status}</div>
+          <div>
+            <button class="btn small" data-idx="${idx}" data-action="mark-done">Marcar hecho</button>
+            <button class="btn small ghost" data-idx="${idx}" data-action="archive-only">Archivar sin marcar</button>
+          </div>
+        </div>
+      `;
+      adminReq.appendChild(d);
+    });
+
+    // Handler: marcar hecho (elimnar y mover al historial)
+    adminReq.querySelectorAll('button[data-action="mark-done"]').forEach(btn => {
+      btn.addEventListener('click', function () {
+        const idx = Number(this.dataset.idx);
+        const req = state.cleaning[idx];
+        if (!req) return;
+        // Añadir metadata de completado
+        const completed = Object.assign({}, req, { status: 'done', completedAt: new Date().toISOString() });
+        // Mover a historial
+        state.cleaningHistory = state.cleaningHistory || [];
+        state.cleaningHistory.push(completed);
+        // Eliminar de cleaning activo
+        state.cleaning.splice(idx, 1);
+        saveAll();
+        // Re-renderizar panel admin y, opcionalmente, notificar
+        renderAdminPanels();
+        if (typeof showNotice === 'function') showNotice('Solicitud marcada como hecha y archivada.', 'success');
+      });
+    });
+
+    // Handler: archivar sin marcar (por si quieres guardarla en historial sin considerarla "done")
+    adminReq.querySelectorAll('button[data-action="archive-only"]').forEach(btn => {
+      btn.addEventListener('click', function () {
+        const idx = Number(this.dataset.idx);
+        const req = state.cleaning[idx];
+        if (!req) return;
+        const archived = Object.assign({}, req, { archivedAt: new Date().toISOString() });
+        state.cleaningHistory = state.cleaningHistory || [];
+        state.cleaningHistory.push(archived);
+        state.cleaning.splice(idx, 1);
+        saveAll();
+        renderAdminPanels();
+        if (typeof showNotice === 'function') showNotice('Solicitud archivada.', 'info');
+      });
+    });
+  }
+
+  // Añadir control para ver historial (colapsable)
+  const histToggleId = 'admin-cleaning-history-toggle';
+  if (!document.getElementById(histToggleId)) {
+    const toggle = document.createElement('div');
+    toggle.style.marginTop = '12px';
+    toggle.innerHTML = `<button class="btn ghost small" id="${histToggleId}">Ver historial de limpieza</button><div id="adminCleaningHistory" style="margin-top:8px;display:none"></div>`;
+    adminReq.appendChild(toggle);
+    document.getElementById(histToggleId).addEventListener('click', function () {
+      const container = document.getElementById('adminCleaningHistory');
+      if (!container) return;
+      if (container.style.display === 'none' || container.style.display === '') {
+        // render history
+        const hist = state.cleaningHistory || [];
+        if (hist.length === 0) container.innerHTML = '<div class="muted">No hay historial</div>';
+        else {
+          container.innerHTML = '';
+          hist.slice().reverse().forEach(h => {
+            const el = document.createElement('div');
+            el.style.padding = '8px';
+            el.style.borderBottom = '1px dashed #f0f4f8';
+            el.innerHTML = `<div style="font-weight:600">${h.room} · ${h.user || 'Anónimo'}</div>
+                            <div class="muted" style="font-size:13px">${h.notes || ''}</div>
+                            <div class="muted" style="font-size:12px">Completado: ${h.completedAt ? new Date(h.completedAt).toLocaleString() : (h.archivedAt ? new Date(h.archivedAt).toLocaleString() : '-')}</div>`;
+            container.appendChild(el);
+          });
+        }
+        container.style.display = 'block';
+        this.textContent = 'Ocultar historial de limpieza';
+      } else {
+        container.style.display = 'none';
+        this.textContent = 'Ver historial de limpieza';
+      }
+    });
+  }
+}
+
+}
+
+/* ---------- Owner panel rendering (Propietario) ---------- */
+
+const SERVICE_OPTIONS = [
+  "WiFi",
+  "Cocina",
+  "Agua caliente",
+  "Baño privado",
+  "Televisión",
+  "Aire acondicionado",
+  "Escritorio",
+  "Limpieza incluida"
+];
+
+function renderOwnerPanel() {
+  const ownerSection = document.getElementById("owner");
+  if (!ownerSection) return;
+
+  if (!(state.role === "owner" || state.role === "admin")) {
+    ownerSection.innerHTML =
+      '<h3>Panel Propietario</h3><p class="muted">No tienes permiso para ver este panel.</p>';
+    return;
+  }
+
+  const listEl = document.getElementById("ownerRoomsList");
+  const editorEl = document.getElementById("ownerRoomEditor");
+  if (!listEl || !editorEl) return;
+
+  const isAdmin = state.role === "admin";
+  const currentUser = state.user ? state.user.name : null;
+
+  listEl.innerHTML = "";
+
+  /* ---------- LISTADO DE HABITACIONES ---------- */
+  for (let i = 0; i < (state.rooms || []).length; i++) {
+    const r = state.rooms[i];
+    if (!r) continue;
+
+    if (!isAdmin && r.createdBy !== currentUser) continue;
+
+    const d = document.createElement("div");
+    d.style.padding = "8px";
+    d.style.borderBottom = "1px dashed #eef5ff";
+    d.style.display = "flex";
+    d.style.justifyContent = "space-between";
+    d.style.alignItems = "center";
+
+    d.innerHTML = `
+      <div style="flex:1">
+        <strong>${r.id}</strong> · ${r.beds} cama(s)
+        · <span class="muted">${r.status}</span>
+        <div class="muted" style="font-size:13px">${r.location || ""}</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div style="text-align:right;margin-right:12px;font-weight:700">${r.price} MXN</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <button class="btn small" data-idx="${i}" data-action="owner-edit">Editar</button>
+          <button class="btn small ghost" data-idx="${i}" data-action="owner-delete">Eliminar</button>
+        </div>
+      </div>
+    `;
+    listEl.appendChild(d);
+  }
+
+  /* ---------- ZONA DEL EDITOR + BOTÓN CREAR ---------- */
+  editorEl.innerHTML = `
+    <div style="margin-bottom:12px">
+      
+      <div id="ownerAddForm" style="margin-top:8px;display:none"></div>
+    </div>
+    <div id="ownerEditorInner">
+      <div class="muted">Selecciona una habitación para editar sus detalles.</div>
+    </div>
+  `;
+
+  /* ---------- MANEJAR CREAR HABITACIÓN ---------- */
+  const addFormContainer = editorEl.querySelector("#ownerAddForm");
+  const editorInner = editorEl.querySelector("#ownerEditorInner");
+  const addBtnLocal = editorEl.querySelector("#ownerAddBtnStatic");
+
+  if (addBtnLocal && addFormContainer) {
+    addBtnLocal.onclick = function () {
+      if (addFormContainer.style.display === "block") {
+        addFormContainer.style.display = "none";
+        addFormContainer.innerHTML = "";
+        return;
+      }
+
+      addFormContainer.style.display = "block";
+      addFormContainer.innerHTML = `
+  <form id="ownerNewRoomForm">
+    <label>Id</label>
+    <input type="text" name="id" placeholder="A201" required />
+
+    <label>Camas</label>
+    <input type="number" name="beds" value="1" />
+
+    <label>Precio (MXN)</label>
+    <input type="number" name="price" value="3500" />
+
+    <label>Servicios disponibles</label>
+    <div id="ownerNewServices">
+      ${SERVICE_OPTIONS.map(s => `
+        <label>
+          <input type="checkbox" class="newService" value="${s}"> ${s}
+        </label>
+      `).join("<br>")}
+    </div>
+
+    <label>Ubicación</label>
+    <input type="text" name="location" placeholder="Edificio X" />
+
+    <label>Imagen</label>
+    <input type="file" name="image" id="ownerNewRoomImage" accept="image/*" />
+
+    <div id="ownerNewRoomPreview" style="margin-top:8px"></div>
+
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn" type="submit">Crear</button>
+      <button class="btn ghost" type="button" id="ownerCancelAdd">Cancelar</button>
+    </div>
+  </form>
+`;
+
+      /* --- Evento submit creación --- */
+      const newForm = addFormContainer.querySelector('#ownerNewRoomForm');
+
+if (newForm) {
+  const imgInput = addFormContainer.querySelector('#ownerNewRoomImage');
+  const previewWrap = addFormContainer.querySelector('#ownerNewRoomPreview');
+  const MAX_IMG = 2 * 1024 * 1024;
+
+  // Preview en vivo
+  imgInput.addEventListener('change', function () {
+    const f = this.files?.[0];
+    previewWrap.innerHTML = "";
+    if (!f) return;
+
+    if (f.size > MAX_IMG) {
+      alert("La imagen es muy grande. Máx 2MB.");
+      this.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = document.createElement("img");
+      img.src = ev.target.result;
+      img.style.maxWidth = "100%";
+      img.style.height = "auto";
+      previewWrap.appendChild(img);
+    };
+    reader.readAsDataURL(f);
+  });
+
+  // Al crear habitación
+  newForm.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+
+    const fd = new FormData(newForm);
+    const nid = fd.get("id").trim();
+    if (!nid) return;
+
+    if (state.rooms.some(r => r.id === nid)) {
+      alert("Ya existe una habitación con ese Id.");
+      return;
+    }
+
+    const file = fd.get("image");
+    const services = [...document.querySelectorAll(".newService:checked")].map(cb => cb.value);
+
+    function pushRoom(imgData) {
+      const newRoom = {
+        id: nid,
+        beds: Number(fd.get("beds")) || 1,
+        price: Number(fd.get("price")) || 0,
+        services,
+        location: fd.get("location") || "",
+        status: "available",
+        img: imgData || null,
+        createdBy: state.user?.name || null,
+      };
+
+      state.rooms.push(newRoom);
+      saveAll();
+
+      renderOwnerPanel();
+      renderAdminPanels();
+      applyFiltersAndRender();
+      fillSelects();
+
+      addFormContainer.style.display = "none";
+      addFormContainer.innerHTML = "";
+    }
+
+    if (file && file.size > 0) {
+      if (file.size > MAX_IMG) {
+        alert("La imagen es muy grande. Máx 2MB.");
+        return;
+      }
+
+      const rdr = new FileReader();
+      rdr.onload = ev => pushRoom(ev.target.result);
+      rdr.readAsDataURL(file);
+    } else {
+      pushRoom(null);
+    }
+  });
+
+  const cancelAdd = document.getElementById("ownerCancelAdd");
+  cancelAdd.onclick = () => {
+    addFormContainer.style.display = "none";
+    addFormContainer.innerHTML = "";
+      };
+    };
+  }}
+
+  /* ---------- MANEJAR EDICIÓN DE HABITACIÓN ---------- */
+  listEl.querySelectorAll('button[data-action="owner-edit"]').forEach(btn => {
+  btn.onclick = function () {
+    const idx = Number(btn.dataset.idx);
+    const room = state.rooms[idx];
+    if (!room) return;
+
+    if (!(state.role === "admin") && room.createdBy !== currentUser) {
+      alert("No tienes permiso para editar esta habitación.");
+      return;
+    }
+
+    editorEl.innerHTML = "";
+
+    const form = document.createElement("form");
+    form.innerHTML = `
+      <label>Id</label>
+      <input type="text" value="${room.id}" readonly />
+
+      <label>Camas</label>
+      <input type="number" name="beds" value="${room.beds}" />
+
+      <label>Precio (MXN)</label>
+      <input type="number" name="price" value="${room.price}" />
+
+      <label>Servicios disponibles</label>
+      <div id="ownerEditServices">
+        ${SERVICE_OPTIONS.map(
+          s => `
+            <label>
+              <input type="checkbox" class="editService" value="${s}"
+                ${room.services.includes(s) ? "checked" : ""}
+              > ${s}
+            </label>
+          `
+        ).join("<br>")}
+      </div>
+
+      <label>Ubicación</label>
+      <input type="text" name="location" value="${room.location}" />
+
+      <label>Imagen actual</label>
+      <div id="ownerEditPreview" style="margin:8px 0;">
+        ${room.img
+          ? `<img src="${room.img}" style="max-width:100%;height:auto;border:1px solid #ccc;padding:4px;">`
+          : `<div class="muted">No hay imagen</div>`}
+      </div>
+
+      <label>Subir nueva imagen</label>
+      <input type="file" id="ownerEditImage" accept="image/*"/>
+
+      <button class="btn ghost small" type="button" id="ownerRemoveImage" style="margin-top:8px">
+        Eliminar imagen
+      </button>
+
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn" type="submit">Guardar</button>
+        <button class="btn ghost" type="button" id="ownerCancelEdit">Cancelar</button>
+      </div>
+    `;
+
+    editorEl.appendChild(form);
+
+    /* ---------- MANEJAR CAMBIO DE IMAGEN ---------- */
+    const editImgInput = form.querySelector("#ownerEditImage");
+    const editPreview = form.querySelector("#ownerEditPreview");
+    const removeBtn = form.querySelector("#ownerRemoveImage");
+    const MAX_IMG = 2 * 1024 * 1024;
+
+    // Subir nueva imagen
+    editImgInput.addEventListener("change", function () {
+      const f = this.files && this.files[0];
+      if (!f) return;
+
+      if (f.size > MAX_IMG) {
+        alert("La imagen es muy grande. Máx 2MB.");
+        this.value = "";
+        return;
+      }
+
+      const r = new FileReader();
+      r.onload = ev => {
+        room.img = ev.target.result;
+        saveAll();
+
+        editPreview.innerHTML = `
+          <img src="${room.img}" style="max-width:100%;height:auto;border:1px solid #ccc;padding:4px;">
+        `;
+      };
+      r.readAsDataURL(f);
+    });
+
+    // Eliminar imagen
+    removeBtn.onclick = function () {
+      if (!confirm("¿Eliminar imagen de la habitación?")) return;
+
+      room.img = null;
+      saveAll();
+      editPreview.innerHTML = `<div class="muted">Sin imagen</div>`;
+    };
+
+    /* ---------- GUARDAR ---------- */
+    form.onsubmit = function (ev) {
+      ev.preventDefault();
+
+      room.beds = Number(form.querySelector('[name="beds"]').value);
+      room.price = Number(form.querySelector('[name="price"]').value);
+      room.location = form.querySelector('[name="location"]').value;
+
+      room.services = [...form.querySelectorAll(".editService:checked")].map(cb => cb.value);
+
+      saveAll();
+      renderOwnerPanel();
+      renderAdminPanels();
+      applyFiltersAndRender();
+      fillSelects();
+    };
+
+    /* ---------- CANCELAR ---------- */
+  document.getElementById("ownerCancelEdit").onclick = () => {
+      editorEl.innerHTML = '<div class="muted">Edición cancelada.</div>';
+    };
+  };
+});
+
+
+  /* ---------- ELIMINAR HABITACIÓN ---------- */
+  listEl.querySelectorAll('button[data-action="owner-delete"]').forEach(btn => {
+    btn.onclick = function () {
+      const idx = Number(btn.dataset.idx);
+      const room = state.rooms[idx];
+
+      if (!(state.role === "admin") && room.createdBy !== currentUser) {
+        alert("No tienes permiso para eliminar esta habitación.");
+        return;
+      }
+
+      if (!confirm(`¿Eliminar habitación ${room.id}?`)) return;
+
+      state.rooms.splice(idx, 1);
+      saveAll();
+
+      renderOwnerPanel();
+      renderAdminPanels();
+      applyFiltersAndRender();
+      fillSelects();
+    };
+  });
+  try { renderOwnerAnalytics(); renderOwnerReports(); } catch(e){}
+  try { renderOwnerAssignPanel(); } catch(e){}
+}
+
+function renderOwnerAssignPanel(){
+  const notesInp = document.getElementById('ownerAssignNotes');
+  const btn = document.getElementById('ownerAssignBtn');
+  const listEl = document.getElementById('ownerAssignList');
+  const staffList = document.getElementById('ownerAssignStaffList');
+  const roomsList = document.getElementById('ownerAssignRoomsList');
+  if (!btn || !listEl || !staffList || !roomsList) return;
+  try { const persisted = JSON.parse(localStorage.getItem('cleanStaffProfiles')||'[]'); if (Array.isArray(persisted)) state.cleanStaffProfiles = persisted; } catch(e){}
+  try { const persistedA = JSON.parse(localStorage.getItem('cleanAssignments')||'[]'); if (Array.isArray(persistedA)) state.cleanAssignments = persistedA; } catch(e){}
+  function renderStaff(){
+    if (!staffList) return;
+    staffList.innerHTML = '';
+    const profiles = (state.cleanStaffProfiles||[]).slice();
+    if (profiles.length === 0) { staffList.innerHTML = '<div class="muted">No hay perfiles de limpieza.</div>'; return; }
+    profiles.forEach(p => {
+      const d = document.createElement('div');
+      d.className = 'card';
+      d.style.padding = '8px';
+      d.style.cursor = 'pointer';
+      d.dataset.staffId = p.id;
+      d.innerHTML = `<div style="display:flex;gap:8px;align-items:center"><div style="width:42px;height:42px;border-radius:50%;overflow:hidden;background:#f2f4f7">${ p.img ? `<img src="${p.img}" style="width:100%;height:100%;object-fit:cover">` : ''}</div><div style="flex:1"><div style="font-weight:600">${p.name||p.id}</div><div class="muted" style="font-size:12px">${p.id}</div></div><div><input type="radio" name="ownerStaffSel" value="${p.id}"></div></div>`;
+      staffList.appendChild(d);
+    });
+    staffList.addEventListener('click', function(ev){
+      const card = ev.target && ev.target.closest && ev.target.closest('.card');
+      if (!card) return;
+      const id = card.dataset.staffId;
+      const radio = card.querySelector('input[type="radio"]');
+      if (radio) radio.checked = true;
+      btn.dataset.staff = id || '';
+    });
+  }
+  renderStaff();
+  function renderRooms(){
+    roomsList.innerHTML = '';
+    const isAdmin = state.role === 'admin';
+    const currentUser = state.user ? state.user.name : null;
+    const rooms = (state.rooms||[]).filter(r => isAdmin || r.createdBy === currentUser);
+    if (rooms.length === 0) { roomsList.innerHTML = '<div class="muted">No tienes habitaciones registradas.</div>'; return; }
+    rooms.forEach(r => {
+      const d = document.createElement('div');
+      d.className = 'card';
+      d.style.padding = '8px';
+      d.style.cursor = 'pointer';
+      d.dataset.roomId = r.id;
+      d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div><strong>${r.id}</strong> · <span class="muted" style="font-size:12px">${r.status}</span></div><div><input type="radio" name="ownerRoomSel" value="${r.id}"></div></div>`;
+      roomsList.appendChild(d);
+    });
+    roomsList.addEventListener('click', function(ev){
+      const card = ev.target && ev.target.closest && ev.target.closest('.card');
+      if (!card) return;
+      const id = card.dataset.roomId;
+      const radio = card.querySelector('input[type="radio"]');
+      if (radio) radio.checked = true;
+      btn.dataset.room = id || '';
+    });
+  }
+  renderRooms();
+  function renderList(){
+    const items = (state.cleanAssignments||[]).slice().sort((a,b)=> (b.date||'')>(a.date||'')?1:-1);
+    if (items.length === 0) { listEl.innerHTML = '<div class="muted">Sin asignaciones.</div>'; return; }
+    listEl.innerHTML = '';
+    items.forEach((it,idx)=>{
+      const d = document.createElement('div');
+      d.style.padding = '8px';
+      d.style.borderBottom = '1px dashed #eef5ff';
+      d.style.display = 'flex';
+      d.style.justifyContent = 'space-between';
+      d.style.alignItems = 'center';
+      const when = it.date ? new Date(it.date).toLocaleString() : '';
+      d.innerHTML = `<div style="flex:1;display:flex;gap:8px;align-items:center"><div style="width:36px;height:36px;border-radius:50%;overflow:hidden;background:#f2f4f7">${ it.staffImg ? `<img src="${it.staffImg}" style="width:100%;height:100%;object-fit:cover">` : ''}</div><div><strong>${it.room}</strong> · ${it.staffName || it.staffId || '-'}<div class="muted" style="font-size:12px">${when}</div></div></div><div style="display:flex;gap:8px;align-items:center"><button class="btn small ghost" data-idx="${idx}" data-action="owner-del-assign">Eliminar</button></div>`;
+      listEl.appendChild(d);
+    });
+  }
+  renderList();
+  btn.onclick = function(){
+    const room = btn.dataset.room || '';
+    const staffId = btn.dataset.staff || '';
+    if (!room || !staffId) return;
+    state.cleanAssignments = state.cleanAssignments || [];
+    const exists = state.cleanAssignments.some(a=> a.room===room && (a.staffId===staffId));
+    if (exists) return;
+    const prof = (state.cleanStaffProfiles||[]).find(p => p && p.id === staffId) || null;
+    const staffName = prof ? (prof.name || staffId) : staffId;
+    const staffImg = prof ? (prof.img || null) : null;
+    state.cleanAssignments.push({ id: 'as-'+Date.now()+'-'+Math.random().toString(36).slice(2,6), room, staffId, staffName, staffImg, date: new Date().toISOString(), status: 'active' });
+    saveAll();
+    renderList();
+    btn.dataset.room = '';
+    btn.dataset.staff = '';
+  };
+  listEl.addEventListener('click', function(ev){
+    const btn = ev.target && ev.target.closest && ev.target.closest('button[data-action="owner-del-assign"]');
+    if (!btn) return;
+    const idx = Number(btn.dataset.idx);
+    if (isNaN(idx)) return;
+    state.cleanAssignments.splice(idx,1);
+    saveAll();
+    renderList();
+  });
+}
+
+function ownerDrawBars(canvasId, labels, values, color){
+  const c = document.getElementById(canvasId);
+  if (!c) return;
+  const w = Math.max(360, c.parentElement ? c.parentElement.clientWidth : c.width);
+  const H = c.height;
+  c.width = w;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0,0,w,H);
+  const padL=42, padR=16, padT=10, padB=24;
+  const chartW = w - padL - padR;
+  const chartH = H - padT - padB;
+  const N = labels.length || 1;
+  const colW = chartW / Math.max(N,1);
+  const maxVal = Math.max(0, ...values);
+  const step = Math.max(1, Math.ceil(maxVal/6));
+  const tickMax = Math.max(step, Math.ceil(maxVal/step)*step);
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '11px system-ui';
+  for(let v=0; v<=tickMax; v+=step){
+    const y = padT + chartH - (tickMax===0?0:(v/tickMax)*chartH);
+    ctx.fillText(String(v), 6, y+3);
+  }
+  ctx.fillStyle = color || '#1565c0';
+  const barW = Math.max(8, Math.min(18, colW-6));
+  values.forEach((val,i)=>{
+    const h = tickMax===0?0:(val/tickMax)*chartH;
+    const x = padL + i*colW + 3;
+    const y = padT + chartH - h;
+    ctx.fillRect(x, y, barW, h);
+    ctx.save();
+    ctx.fillStyle = '#667';
+    ctx.translate(x + barW/2, padT + chartH + 14);
+    ctx.fillText(String(labels[i]).slice(5), -12, 0);
+    ctx.restore();
+  });
+}
+
+function ownerDrawDual(canvasId, labels, v1, v2, c1, c2){
+  const c = document.getElementById(canvasId);
+  if (!c) return;
+  const w = Math.max(360, c.parentElement ? c.parentElement.clientWidth : c.width);
+  const H = c.height;
+  c.width = w;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0,0,w,H);
+  const padL=42, padR=16, padT=10, padB=24;
+  const chartW = w - padL - padR;
+  const chartH = H - padT - padB;
+  const N = labels.length || 1;
+  const colW = chartW / Math.max(N,1);
+  const maxVal = Math.max(0, ...v1, ...v2);
+  const step = Math.max(1, Math.ceil(maxVal/6));
+  const tickMax = Math.max(step, Math.ceil(maxVal/step)*step);
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '11px system-ui';
+  for(let v=0; v<=tickMax; v+=step){
+    const y = padT + chartH - (tickMax===0?0:(v/tickMax)*chartH);
+    ctx.fillText(String(v), 6, y+3);
+  }
+  const gap = 4;
+  const barW = Math.max(6, Math.min(14, (colW - gap*2)/2));
+  labels.forEach((lab,i)=>{
+    const baseX = padL + i*colW;
+    const h1 = tickMax===0?0:(v1[i]/tickMax)*chartH;
+    const h2 = tickMax===0?0:(v2[i]/tickMax)*chartH;
+    ctx.fillStyle = c1 || '#1565c0';
+    ctx.fillRect(baseX + gap, padT + chartH - h1, barW, h1);
+    ctx.fillStyle = c2 || '#ffb300';
+    ctx.fillRect(baseX + gap*2 + barW, padT + chartH - h2, barW, h2);
+    ctx.save();
+    ctx.fillStyle = '#667';
+    ctx.translate(baseX + colW/2, padT + chartH + 14);
+    ctx.fillText(String(lab).slice(5), -12, 0);
+    ctx.restore();
+  });
+}
+
+function ownerDayStr(d){
+  if (!d) return null;
+  if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+  const dt = new Date(d);
+  try { return dt.toLocaleDateString('en-CA'); } catch(e){ return dt.toISOString().slice(0,10); }
+}
+
+function ownerListDays(a,b){
+  const out = [];
+  const s = new Date(a);
+  const e = new Date(b);
+  if (isNaN(s) || isNaN(e)) return out;
+  let cur = new Date(s);
+  while (cur <= e){ out.push(ownerDayStr(cur)); cur = new Date(cur.getTime() + 24*3600*1000); }
+  return out;
+}
+
+function renderOwnerAnalytics(){
+  const startEl = document.getElementById('ownerStart');
+  const endEl = document.getElementById('ownerEnd');
+  const refreshBtn = document.getElementById('ownerRefresh');
+  if (!startEl || !endEl) return;
+  const today = new Date();
+  const defEnd = today.toISOString().slice(0,10);
+  const defStart = new Date(today.getTime() - 6*24*3600*1000).toISOString().slice(0,10);
+  if (!startEl.value) startEl.value = defStart;
+  if (!endEl.value) endEl.value = defEnd;
+  startEl.max = endEl.value;
+  endEl.min = startEl.value;
+  function compute(){
+    const s = startEl.value;
+    const e = endEl.value;
+    const days = ownerListDays(s,e);
+    const paid = (state.reservations||[]).filter(r=> r && r.status==='paid');
+    const rentedPerDay = days.map(d=>{
+      const set = new Set();
+      paid.forEach(r=>{ if (!r.room || !r.start || !r.end) return; const ds = new Date(d); const rs = new Date(r.start); const re = new Date(r.end); if (!(ds > re || ds < rs)) set.add(r.room); });
+      return set.size;
+    });
+    const revenuePerDay = days.map(d=>{
+      const sum = paid.reduce((acc,r)=>{ const pd = ownerDayStr(r.paidAt || r.createdAt); return acc + (pd === d ? Number(r.price)||0 : 0); }, 0);
+      return sum;
+    });
+    const assignedRoomsPerDay = days.map(d=>{
+      const active = (state.cleaning||[]).filter(c=> ownerDayStr(c.date || c.createdAt) === d);
+      const hist = (state.cleaningHistory||[]).filter(h=> ownerDayStr(h.completedAt || h.archivedAt || h.date) === d);
+      const set = new Set();
+      active.forEach(c=>{ if (c.room) set.add(c.room); });
+      hist.forEach(h=>{ if (h.room) set.add(h.room); });
+      return set.size;
+    });
+    const occVsAvail = days.map(d=>{
+      const occSet = new Set();
+      paid.forEach(r=>{ if (!r.room || !r.start || !r.end) return; const ds = new Date(d); const rs = new Date(r.start); const re = new Date(r.end); if (!(ds > re || ds < rs)) occSet.add(r.room); });
+      return { occ: occSet.size, avail: Math.max(0, (state.rooms||[]).length - occSet.size) };
+    });
+    ownerDrawBars('ownerChartRented', days, rentedPerDay, '#1565c0');
+    ownerDrawBars('ownerChartRevenue', days, revenuePerDay, '#10b981');
+    ownerDrawBars('ownerChartAssigned', days, assignedRoomsPerDay, '#f59e0b');
+    ownerDrawDual('ownerChartOcc', days, occVsAvail.map(x=>x.occ), occVsAvail.map(x=>x.avail), '#3b82f6', '#94a3b8');
+  }
+  compute();
+  if (refreshBtn) refreshBtn.onclick = compute;
+}
+
+function renderOwnerReports(){
+  const listEl = document.getElementById('ownerReportsList');
+  if (!listEl) return;
+  const reports = (state.cleanReports||[]).slice().sort((a,b)=> (b.date||'') > (a.date||'') ? 1 : -1);
+  if (reports.length === 0){ listEl.innerHTML = '<div class="muted">No hay reportes registrados.</div>'; return; }
+  listEl.innerHTML = '';
+  reports.forEach(r=>{
+    const d = document.createElement('div');
+    d.className = 'card';
+    d.style.margin = '8px 0';
+    const when = r.date ? new Date(r.date).toLocaleString() : '';
+    d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div><strong>${r.room||'-'}</strong> · ${r.type||''}</div><div class="muted" style="font-size:12px">${when}</div></div><div class="muted" style="font-size:13px;margin-top:6px">${r.notes||''}</div><div class="muted" style="font-size:12px;margin-top:6px">${r.reportedBy?('Reportado por: '+r.reportedBy):''}</div>`;
+    listEl.appendChild(d);
+  });
+}
+
+
+  /* ---------- Staff panel (limpieza) for cleaning personnel ---------- */
+  
+  // menu links
+  $all('#menu li').forEach(li => {
+  li.addEventListener('click', () => {
+    const v = li.dataset.view;
+    if (!v) return;
+
+    switchView(v);
+
+    const actions = {
+      reservar: applyFiltersAndRender,
+      pagos: renderPaymentsForUser,
+      limpieza: renderCleaningForUser,
+      clean: renderStaffPanel,
+      admin: renderAdminPanels,
+      owner: renderOwnerPanel
+    };
+
+    if (actions[v]) actions[v]();
+
+    saveAll();
+    renderAdminPanels();
+    fillSelects();
+  });
+});
+
+  // login modal open/close
+  const openLoginBtn = $('#openLoginBtn'); if(openLoginBtn) openLoginBtn.addEventListener('click', ()=> { const lm = $('#loginModal'); if(lm) lm.classList.remove('hidden'); });
+  const closeLoginBtn = $('#closeLogin'); if(closeLoginBtn) closeLoginBtn.addEventListener('click', ()=> { const lm = $('#loginModal'); if(lm) lm.classList.add('hidden'); });
+
+  // fill selects and render initial feed & dashboard
+  // Disable past dates in date pickers and keep endDate min synced to startDate
+  (function setDatePickersMin(){
+    try {
+      const today = new Date().toISOString().slice(0,10);
+      const sd = document.getElementById('startDate');
+      const ed = document.getElementById('endDate');
+      if (sd) { sd.min = today; if (!sd.value || sd.value < today) sd.value = today; sd.addEventListener('change', function(){ if(ed) { ed.min = this.value || today; if (ed.value < ed.min) ed.value = ed.min; } }); }
+      if (ed) { ed.min = today; if (!ed.value || ed.value < today) ed.value = today; }
+    } catch(e){ console.warn('setDatePickersMin failed', e); }
+  })();
+
+  fillSelects(); applyFiltersAndRender(); renderPaymentsForUser(); renderCleaningForUser(); renderAdminPanels();
+  // render owner panel if role permits (will no-op if function missing)
+  try { if (state.role === 'owner' || state.role === 'admin') renderOwnerPanel(); } catch(e) {}
+  // render staff panel if role permits
+  try { if (state.role === 'clean' || state.role === 'admin') renderStaffPanel(); } catch(e) {}
+
+  // Attach handler for the static owner add button (works even if dynamic wiring was reverted)
+  try {
+  const ownerAddBtnStatic = document.getElementById('ownerAddBtnStatic');
+  const panel = document.getElementById('ownerNewRoomContainer');
+
+  if (ownerAddBtnStatic) {
+    ownerAddBtnStatic.addEventListener('click', () => {
+      if (!(state.role === 'owner' || state.role === 'admin')) {
+        alert("No tienes permiso para crear habitaciones.");
+        return;
+      }
+      panel.style.display = "block";
+    });
+  }
+
+  const cancelBtn = document.getElementById("cancelCreateRoomBtn");
+  if (cancelBtn) {
+    cancelBtn.onclick = () => {
+      panel.style.display = "none";
+    };
+  }
+
+  const createBtn = document.getElementById("createRoomBtn");
+  if (createBtn) {
+    createBtn.onclick = () => {
+
+      // Obtener valores del formulario
+      const id = document.getElementById("newRoomId").value;
+      const beds = Number(document.getElementById("newRoomBeds").value);
+      const price = Number(document.getElementById("newRoomPrice").value);
+      const location = document.getElementById("newRoomLocation").value;
+
+      const services = [...document.querySelectorAll(".newService:checked")]
+        .map(cb => cb.value);
+
+      // Validación: ID repetido
+      if ((state.rooms || []).some(r => r && r.id === id)) {
+        alert("Ya existe una habitación con ese ID.");
+        return;
+      }
+
+      // Crear habitación
+      const newRoom = {
+        id,
+        beds,
+        price,
+        services,
+        img: null,
+        status: "available",
+        location,
+        createdBy: state.user ? state.user.name : null,
+        createdAt: new Date().toISOString()
+      };
+
+      state.rooms = state.rooms || [];
+      state.rooms.push(newRoom);
+
+      try { saveAll(); } catch (e) { console.warn("saveAll failed", e); }
+
+      // Refrescar vista
+      try { renderOwnerPanel(); } catch(e){}
+      try { renderAdminPanels(); } catch(e){}
+      try { applyFiltersAndRender(); } catch(e){}
+      try { fillSelects(); } catch(e){}
+
+      alert("Habitación creada: " + id);
+      try { renderStats(); renderDashboardCharts(); } catch(e){}
+
+      // Cerrar formulario
+      panel.style.display = "none";
+    };
+  }
+
+} catch (e) {
+  console.warn("ownerAddBtnStatic wiring failed", e);
+}
+
+
+  // ensure dashboard stats reflect current data (simple)
+  function renderStats(){
+    const total = (state.rooms || []).length;
+    const occupied = (state.rooms || []).filter(r=>r.status==='occupied').length;
+    const occPercent = total > 0 ? Math.round((occupied/total)*100) : 0;
+    const statOccup = $('#statOccup'); if(statOccup) statOccup.textContent = isNaN(occPercent)? '--': occPercent + '%';
+    const totalRes = (state.reservations || []).length;
+    const paidRes = (state.reservations || []).filter(r=>r.status==='paid').length;
+    const statRes = $('#statRes'); if(statRes) statRes.textContent = `${paidRes}/${totalRes}`;
+    const statClean = $('#statClean'); if(statClean) {
+      const act = ((state.cleaning || []).filter(c=>c && c.status !== 'archived' && c.status !== 'done').length) || 0;
+      const hist = ((state.cleaningHistory || []).length) || 0;
+      statClean.textContent = `${act} activos · ${hist} hist.`;
+    }
+  }
+  renderStats();
+
+  function renderDashboardCharts(){
+    function dayStrLocal(d){
+      if (!d) return null;
+      if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) return d; // ya es YYYY-MM-DD
+      const dt = new Date(d);
+      try { return dt.toLocaleDateString('en-CA'); } catch(e){ return dt.toISOString().slice(0,10); }
+    }
+    function countByDay(items, getter){
+      const m = new Map();
+      items.forEach(it=>{ const ds = getter(it); if (!ds) return; m.set(ds, (m.get(ds)||0)+1); });
+      const keys = Array.from(m.keys()).sort();
+      return { labels: keys, values: keys.map(k=>m.get(k)||0) };
+    }
+    function uniqPerDay(items, getterDay, getterUser){
+      const m = new Map();
+      items.forEach(it=>{ const ds = getterDay(it); const u = getterUser(it); if (!ds || !u) return; const set = m.get(ds) || new Set(); set.add(u); m.set(ds,set); });
+      const keys = Array.from(m.keys()).sort();
+      return { labels: keys, values: keys.map(k=> (m.get(k)||new Set()).size ) };
+    }
+    function drawBars(canvasId, labels, series){
+      const c = document.getElementById(canvasId); if (!c) return; const slides = document.getElementById('dashSlides'); const w = Math.max(320, (slides ? slides.clientWidth : (c.parentElement?.clientWidth || c.width))); c.width = w; const ctx = c.getContext('2d'); const H = c.height; ctx.clearRect(0,0,w,H);
+      const valuesFlat = series.flatMap(s=>s.values);
+      const maxVal = Math.max(0, ...valuesFlat);
+      const padL = 48, padB = 28, padR = 18, padT = 12; const chartW = w - padL - padR; const chartH = H - padT - padB; const N = labels.length || 1; const colW = chartW / Math.max(N,1);
+      // Y ticks (discretos y legibles)
+      const targetTicks = 6;
+      const step = Math.max(1, Math.ceil(maxVal / targetTicks));
+      const tickMax = Math.max(step, Math.ceil(maxVal / step) * step);
+      ctx.strokeStyle = '#e5e7eb'; ctx.fillStyle = '#6b7280'; ctx.font = '11px system-ui';
+      for(let val=0; val<=tickMax; val+=step){
+        const ratio = tickMax === 0 ? 0 : (val / tickMax);
+        const y = padT + chartH - ratio*chartH; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w-padR, y); ctx.stroke(); ctx.fillText(String(val), 8, y+3);
+      }
+      labels.forEach((lab,i)=>{ const xLab = padL + i*colW + Math.min(colW, 24); ctx.fillStyle = '#667'; if (N<=12) { ctx.save(); ctx.translate(xLab, padT + chartH + 14); ctx.fillText(lab.slice(5), -12, 0); ctx.restore(); } });
+      series.forEach((s,si)=>{
+        const color = s.color || (si===0?'#3b82f6':'#10b981'); ctx.fillStyle = color; const values = s.values; const barW = Math.max(6, Math.min(18, colW/(series.length+0.5))); const dx = si * (barW+2);
+        values.forEach((v,i)=>{ const h = tickMax === 0 ? 0 : (v/tickMax) * chartH; const x = padL + i*colW + dx; const y = padT + chartH - h; ctx.fillRect(x, y, barW, h); });
+      });
+    }
+    function drawDual(canvasId, labels, v1, v2){ drawBars(canvasId, labels, [{ values:v1, color:'#3b82f6' }, { values:v2, color:'#f59e0b' }]); }
+    function drawCenteredSingle(canvasId, labels, values){
+      const c = document.getElementById(canvasId); if (!c) return; const pane = document.getElementById('dashPane'); const w = Math.max(360, (pane ? pane.clientWidth : (c.parentElement?.clientWidth || 360))); const H = c.height; c.width = w; const ctx = c.getContext('2d'); ctx.clearRect(0,0,w,H);
+      const padL=48, padR=18, padT=12, padB=28; const chartW = w - padL - padR; const chartH = H - padT - padB;
+      const halfW = chartW/2; const N = labels.length || 1; const colW = Math.max(24, halfW / Math.max(N,1));
+      const maxVal = Math.max(0, ...values); const targetTicks=6; const step = Math.max(1, Math.ceil(maxVal/targetTicks)); const tickMax = Math.max(step, Math.ceil(maxVal/step)*step);
+      ctx.strokeStyle = '#e5e7eb'; ctx.beginPath(); ctx.moveTo(padL, padT + chartH); ctx.lineTo(w-padR, padT + chartH); ctx.stroke();
+      ctx.fillStyle = '#6b7280'; ctx.font='11px system-ui';
+      for(let val=0; val<=tickMax; val+=step){ const y = padT + chartH - (tickMax===0?0:(val/tickMax)*chartH); ctx.fillText(String(val), 8, y+3); }
+      const gap = 8; const barW = Math.max(10, Math.min(16, colW-gap));
+      for(let i=0;i<N;i++){
+        const baseX = padL + halfW + i*colW - 18;
+        const v = values[i]||0; const h = tickMax===0?0:(v/tickMax)*chartH; ctx.fillStyle='#10b981'; ctx.fillRect(baseX + gap, padT + chartH - h, barW, h);
+        const lab = labels[i]||''; ctx.fillStyle='#667'; ctx.save(); ctx.translate(baseX, padT + chartH + 14); ctx.fillText(lab.slice(5), -12, 0); ctx.restore();
+      }
+    }
+    function drawSplitCentered(canvasId, labels, leftVals, rightVals){
+      const c = document.getElementById(canvasId); if (!c) return; const slides = document.getElementById('dashSlides'); const w = Math.max(360, (slides ? slides.clientWidth : (c.parentElement?.clientWidth || 360))); const H = c.height; c.width = w; const ctx = c.getContext('2d'); ctx.clearRect(0,0,w,H);
+      const padL=48, padR=18, padT=12, padB=28; const chartW = w - padL - padR; const chartH = H - padT - padB;
+      const halfW = chartW/2; const N = labels.length || 1; const colW = Math.max(24, halfW / Math.max(N,1));
+      const maxVal = Math.max(0, ...(leftVals||[]), ...(rightVals||[])); const targetTicks=6; const step = Math.max(1, Math.ceil(maxVal/targetTicks)); const tickMax = Math.max(step, Math.ceil(maxVal/step)*step);
+      ctx.strokeStyle = '#e5e7eb'; ctx.beginPath(); ctx.moveTo(padL, padT + chartH); ctx.lineTo(w-padR, padT + chartH); ctx.stroke();
+      ctx.fillStyle = '#6b7280'; ctx.font='11px system-ui';
+      for(let val=0; val<=tickMax; val+=step){ const y = padT + chartH - (tickMax===0?0:(val/tickMax)*chartH); ctx.fillText(String(val), 8, y+3); }
+      const gap = 10; const barW = Math.max(8, Math.min(14, (colW - gap*2)/2));
+      for(let i=0;i<N;i++){
+        const baseX = padL + halfW + i*colW + 18;
+        const vL = leftVals[i]||0; const hL = tickMax===0?0:(vL/tickMax)*chartH; ctx.fillStyle='#3b82f6'; ctx.fillRect(baseX - gap - barW, padT + chartH - hL, barW, hL);
+        const vR = rightVals[i]||0; const hR = tickMax===0?0:(vR/tickMax)*chartH; ctx.fillStyle='#f59e0b'; ctx.fillRect(baseX + gap, padT + chartH - hR, barW, hR);
+        const lab = labels[i]||''; ctx.fillStyle='#667'; ctx.save(); ctx.translate(baseX, padT + chartH + 14); ctx.fillText(lab.slice(5), -12, 0); ctx.restore();
+      }
+    }
+
+    const rsrc = (state.reservations||[]);
+    const rData = countByDay(rsrc, r=> dayStrLocal(r.createdAt || new Date()));
+    drawBars('chartReservations', rData.labels, [{ values:rData.values, color:'#3b82f6' }]);
+
+    const cAct = (state.cleaning||[]);
+    const cHist = (state.cleaningHistory||[]);
+    const cActive = countByDay(cAct, c=> dayStrLocal(c.date || c.createdAt || Date.now()));
+    const cDone = countByDay(cHist, h=> dayStrLocal(h.completedAt || h.archivedAt || Date.now()));
+    const allLabels = Array.from(new Set([...(cActive.labels||[]), ...(cDone.labels||[])])).sort();
+    const valA = allLabels.map(l=> { const i = cActive.labels.indexOf(l); return i>=0 ? cActive.values[i] : 0; });
+    const valB = allLabels.map(l=> { const i = cDone.labels.indexOf(l); return i>=0 ? cDone.values[i] : 0; });
+    drawSplitCentered('chartCleaning', allLabels, valA, valB);
+
+    const rooms = (state.rooms||[]);
+    const roomsData = countByDay(rooms, r=> dayStrLocal(r.createdAt || Date.now()));
+    drawCenteredSingle('chartRooms', roomsData.labels, roomsData.values);
+
+    const logins = ((state.analytics||{}).logins||[]).filter(l=>l && l.user);
+    const loginData = uniqPerDay(logins, l=> dayStrLocal(l.date || Date.now()), l=> l.user);
+    const resUserPerDay = uniqPerDay(rsrc, r=> dayStrLocal(r.createdAt || r.start), r=> r.user || r.guestSessionId || 'guest');
+    const allL = Array.from(new Set([...(loginData.labels||[]), ...(resUserPerDay.labels||[])])).sort();
+    const vLog = allL.map(l=> { const i = loginData.labels.indexOf(l); return i>=0? loginData.values[i]: 0; });
+    const vRes = allL.map(l=> { const i = resUserPerDay.labels.indexOf(l); return i>=0? resUserPerDay.values[i]: 0; });
+    drawSplitCentered('chartStudents', allL, vLog, vRes);
+
+    let idx = 0;
+    function updateActive(){ const tabs = document.querySelectorAll('#dashTabs button'); tabs.forEach((b,i)=>{ b.classList.toggle('ghost', i!==idx); }); const panes = document.querySelectorAll('#dashPane [data-chart]'); panes.forEach(p=>{ p.style.display = (Number(p.getAttribute('data-chart'))===idx)?'block':'none'; }); }
+    document.querySelectorAll('#dashTabs button').forEach(b=>{ b.onclick = ()=>{ idx = Number(b.dataset.slide)||0; updateActive(); }; });
+    updateActive();
+  }
+  try { renderDashboardCharts(); window.addEventListener('resize', renderDashboardCharts); } catch(e){}
+
+  
+  // export data button (stays)
+  const exportBtn = $('#exportData'); if(exportBtn) exportBtn.addEventListener('click', ()=> {
+    const data = { rooms: state.rooms, reservations: state.reservations, cleaning: state.cleaning }; const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='residencias-data.json'; a.click(); URL.revokeObjectURL(url);
+  });
+
+  console.info('Sistema inicializado. User:', state.user, 'GuestSession:', guestSessionId);
+});
+</script>
+
+<!-- Safety: ensure login modal is hidden on initial load and default view is reservar -->
+<script>
+  (function(){
+    try {
+      const lm = document.getElementById('loginModal');
+      if (lm) { lm.classList.add('hidden'); lm.style.display = 'none'; }
+      // Ensure the main default view is 'reservar'
+      if (typeof switchView === 'function') switchView('reservar');
+    } catch(e) { console.warn('safety init failed', e); }
+  })();
+  /*
+
+ // 1. Existe la sección y el contenedor?
+console.log('staff el:', document.getElementById('clean'));
+console.log('staffRequestsList el:', document.getElementById('staffRequestsList'));
+
+// 2. ¿Está visible según CSS?
+const staff = document.getElementById('clean');
+if (staff) {
+  console.log('classList:', staff.className);
+  console.log('aria-hidden:', staff.getAttribute('aria-hidden'));
+  console.log('computed display:', getComputedStyle(staff).display);
+  console.log('offsetParent (null => display:none or detached):', staff.offsetParent);
+  console.log('clientHeight:', staff.clientHeight, 'scrollHeight:', staff.scrollHeight);
+}
+
+// 3. ¿El contenido fue escrito en el DOM?
+const list = document.getElementById('staffRequestsList');
+if (list) {
+  console.log('innerHTML length:', list.innerHTML.length);
+  console.log('children count:', list.children.length);
+  console.log('innerHTML preview:', list.innerHTML.slice(0,400));
+}
+
+// 4. Ver el estado justo antes de render: (útil si ejecutas renderStaffPanel() manual)
+console.log('state.cleaning:', state.cleaning);
+  ass.forEach(a => { if (a && a.room) roomsSet.add(a.room); });
+    const rooms = Array.from(roomsSet);
+    assignedEl.innerHTML = '';
+    if (rooms.length === 0) {
+      assignedEl.innerHTML = '<div class="muted">Sin habitaciones asignadas.</div>';
+    } else {
+      rooms.forEach(roomId => {
+        const d = document.createElement('div');
+        d.style.padding = '8px';
+        d.style.borderBottom = '1px dashed #ccc';
+        d.style.display = 'flex';
+        d.style.justifyContent = 'space-between';
+        d.style.alignItems = 'center';
+        d.innerHTML = `
+          <div style="flex:1">
+            <strong>${roomId}</strong>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn small" data-room="${roomId}" data-action="staff-report-room">Levantar reporte</button>
+          </div>
+        `;
+        assignedEl.appendChild(d);
+        const form = document.createElement('div');
+        form.className = 'staff-report-form hidden';
+        form.dataset.room = String(roomId);
+        form.style.marginTop = '8px';
+        form.innerHTML = `
+          <div class="card" style="padding:8px">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <select class="report-type" data-room="${roomId}" style="padding:8px;border:1px solid #e2e8f0;border-radius:6px">
+                <option value="Avería">Avería</option>
+                <option value="Maltrato">Maltrato</option>
+                <option value="Robo">Robo</option>
+                <option value="Manchas en cama">Manchas en cama</option>
+                <option value="Manchas en sillones">Manchas en sillones</option>
+                <option value="Otros">Otros</option>
+              </select>
+              <input type="text" class="report-notes" data-room="${roomId}" placeholder="Descripción corta" style="flex:1;padding:8px;border:1px solid #e2e8f0;border-radius:6px" />
+              <button class="btn small" data-room="${roomId}" data-action="staff-submit-report">Enviar</button>
+              <button class="btn small ghost" data-room="${roomId}" data-action="staff-cancel-report">Cancelar</button>
+            </div>
+          </div>
+        `;
+        assignedEl.appendChild(form);
+      });
+    }
+  
+
+  if (state.role === 'clean') {
+        state.cleanStaffProfiles = state.cleanStaffProfiles || [];
+        const idx = state.cleanStaffProfiles.findIndex(p => p && p.id === email);
+        if (idx >= 0) {
+          const cur = state.cleanStaffProfiles[idx];
+          state.cleanStaffProfiles[idx] = { id: email, name: name || cur.name || email, img: cur.img || null, updatedAt: new Date().toISOString() };
+        } else {
+          state.cleanStaffProfiles.push({ id: email, name: name || email, img: null, createdAt: new Date().toISOString() });
+        }
+        saveAll();
+      }
+  const editBtn = document.getElementById('staffEditProfileBtn');
+  const modal = document.getElementById('staffProfileModal');
+  if (editBtn && modal) {
+    const saveBtn = document.getElementById('staffSaveProfile');
+    const cancelBtn = document.getElementById('staffCancelProfile');
+    const nameInp = document.getElementById('staffEditName');
+    const imgInp = document.getElementById('staffEditImg');
+    const email = state.user?.email || '';
+    editBtn.onclick = function(){
+      // ensure profile exists
+      state.cleanStaffProfiles = state.cleanStaffProfiles || [];
+      const idx0 = state.cleanStaffProfiles.findIndex(p => p && p.id === email);
+      if (idx0 < 0) { state.cleanStaffProfiles.push({ id: email, name: state.user?.name || email, img: null, createdAt: new Date().toISOString() }); saveAll(); }
+      const existing = (state.cleanStaffProfiles||[]).find(p => p && p.id === email) || null;
+      if (nameInp) nameInp.value = (existing && existing.name) || state.user?.name || '';
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+    };
+    if (saveBtn) saveBtn.onclick = function(){
+      const nm = nameInp ? nameInp.value.trim() : '';
+      state.cleanStaffProfiles = state.cleanStaffProfiles || [];
+      const idx = state.cleanStaffProfiles.findIndex(p => p && p.id === email);
+      function finalize(imgData){
+        if (idx >= 0) {
+          const cur = state.cleanStaffProfiles[idx];
+          state.cleanStaffProfiles[idx] = { id: email, name: nm || cur.name || email, img: imgData!=null ? imgData : cur.img || null, updatedAt: new Date().toISOString() };
+        } else {
+          state.cleanStaffProfiles.push({ id: email, name: nm || state.user?.name || email, img: imgData || null, createdAt: new Date().toISOString() });
+        }
+        if (nm) state.user.name = nm;
+        saveAll();
+        // close modal and refresh
+        modal.classList.add('hidden');
+        modal.style.display = 'none';
+        renderStaffPanel();
+      }
+      const f = imgInp && imgInp.files && imgInp.files[0];
+      if (f) { const r = new FileReader(); r.onload = ev => finalize(ev.target.result); r.readAsDataURL(f); } else { finalize(null); }
+    };
+  if (cancelBtn) cancelBtn.onclick = function(){ modal.classList.add('hidden'); modal.style.display = 'none'; };
+  }
+  */
+  
+</script>
+</body>
+
+</html>
